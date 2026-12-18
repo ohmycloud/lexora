@@ -271,7 +271,7 @@ impl Collection {
             .iter_mut()
             .find(|w| w.lexeme_id == word.lexeme_id && w.sense_id == word.sense_id)
         {
-            word.created_at = old.created_at;
+            word.created_at = old.created_at.min(word.created_at);
             *old = word;
         } else {
             self.cards.push(ReviewCard::new(
@@ -281,7 +281,14 @@ impl Collection {
             ));
             self.words.push(word);
         }
-        if let Some(snapshot) = snapshot {
+        if let Some(mut snapshot) = snapshot {
+            if let Some(old) = self.snapshots.get(&snapshot.id) {
+                for sense in &old.senses {
+                    if !snapshot.senses.iter().any(|s| s.id == sense.id) {
+                        snapshot.senses.push(sense.clone());
+                    }
+                }
+            }
             self.snapshots.insert(snapshot.id.clone(), snapshot);
         }
         self.words.sort_by(|a, b| {

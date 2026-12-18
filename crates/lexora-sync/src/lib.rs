@@ -175,6 +175,9 @@ pub struct Replica {
     pub outbox: Vec<Event>,
     /// Latest annotation versions, including retained deletion tombstones.
     pub versions: BTreeMap<String, Version>,
+    /// Minimum observed creation time, independent of annotation arrival order.
+    #[serde(default)]
+    pub creation_times: BTreeMap<String, u64>,
     /// Account namespace associated with the server cursor.
     pub account: Option<String>,
 }
@@ -186,6 +189,7 @@ impl Default for Replica {
             cursor: 0,
             outbox: Vec::new(),
             versions: BTreeMap::new(),
+            creation_times: BTreeMap::new(),
             account: None,
         }
     }
@@ -212,6 +216,12 @@ impl Replica {
         event.validate()?;
         self.clock = counter;
         if let Some(key) = meaning_key(&event.change) {
+            if let Change::Save { word, .. } = &event.change {
+                self.creation_times
+                    .entry(key.clone())
+                    .and_modify(|time| *time = (*time).min(word.created_at))
+                    .or_insert(word.created_at);
+            }
             self.versions.insert(key, event.version.clone());
         }
         self.outbox.push(event.clone());
@@ -246,6 +256,15 @@ impl Replica {
     ) -> Result<(), SyncError> {
         let mut replica = self.clone();
         let mut merged = collection.clone();
+        // Older replicas have no creation-time map. Seed it from their committed data.
+        for word in &merged.words {
+            let key = format!("{}\0{}", word.lexeme_id, word.sense_id);
+            replica
+                .creation_times
+                .entry(key)
+                .and_modify(|time| *time = (*time).min(word.created_at))
+                .or_insert(word.created_at);
+        }
         let mut cursor = replica.cursor;
         for remote in &page.events {
             if remote.cursor <= cursor {
@@ -259,6 +278,12 @@ impl Replica {
         if page.next_cursor < cursor || page.next_cursor < replica.cursor {
             return Err(SyncError::Invalid("cursor moved backwards".into()));
         }
+        for word in &mut merged.words {
+            let key = format!("{}\0{}", word.lexeme_id, word.sense_id);
+            if let Some(time) = replica.creation_times.get(&key) {
+                word.created_at = word.created_at.min(*time);
+            }
+        }
         rebuild_schedule(&mut merged)?;
         merged.validate()?;
         replica.cursor = page.next_cursor;
@@ -269,6 +294,14 @@ impl Replica {
 
     fn apply_event(&mut self, collection: &mut Collection, event: &Event) -> Result<(), SyncError> {
         if let Some(key) = meaning_key(&event.change) {
+            // Even a losing annotation contributes its creation time. Keeping this
+            // minimum through tombstones makes page and device order irrelevant.
+            if let Change::Save { word, .. } = &event.change {
+                self.creation_times
+                    .entry(key.clone())
+                    .and_modify(|time| *time = (*time).min(word.created_at))
+                    .or_insert(word.created_at);
+            }
             let has_pending = self
                 .outbox
                 .iter()

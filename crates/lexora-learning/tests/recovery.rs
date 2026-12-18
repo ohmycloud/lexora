@@ -67,3 +67,38 @@ fn merge_preserves_newer_local_notes_and_retains_deleted_cards_history() {
     assert_eq!(local.reviews.len(), 1);
     local.validate().unwrap();
 }
+
+#[test]
+fn saving_a_new_dictionary_revision_keeps_previously_saved_senses() {
+    let package: lexora_domain::DictionaryPackage =
+        serde_json::from_str(include_str!("../../../data/demo.json")).unwrap();
+    let original = package
+        .entries
+        .into_iter()
+        .find(|e| e.headword == "run")
+        .unwrap();
+    let mut revised = original.clone();
+    revised.senses[0].id = "revised:run:new-sense".into();
+    let mut collection = Collection::default();
+    let mut saved = word();
+    saved.lexeme_id = original.id.clone();
+    saved.sense_id = original.senses[0].id.clone();
+    collection.save(saved.clone(), Some(original.clone()));
+    saved.sense_id = revised.senses[0].id.clone();
+    collection.save(saved, Some(revised));
+    let snapshot = &collection.snapshots[&original.id];
+    assert!(
+        snapshot
+            .senses
+            .iter()
+            .any(|s| s.id == original.senses[0].id)
+    );
+    assert!(
+        snapshot
+            .senses
+            .iter()
+            .any(|s| s.id == "revised:run:new-sense")
+    );
+    assert_eq!(collection.cards.len(), 2);
+    collection.validate().unwrap();
+}

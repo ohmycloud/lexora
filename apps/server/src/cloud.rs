@@ -79,10 +79,18 @@ impl Cloud {
                     .connect(url)
                     .await
                     .map_err(|_| CloudError::Internal)?;
-                sqlx::raw_sql(include_str!("../migrations/0001_cloud.sql"))
-                    .execute(&pool)
+                // PostgreSQL IF NOT EXISTS alone races when separate server
+                // instances create the same table/type in an empty database.
+                let mut migration = pool.begin().await.map_err(|_| CloudError::Internal)?;
+                sqlx::query("SELECT pg_advisory_xact_lock(780984305541)")
+                    .execute(&mut *migration)
                     .await
                     .map_err(|_| CloudError::Internal)?;
+                sqlx::raw_sql(include_str!("../migrations/0001_cloud.sql"))
+                    .execute(&mut *migration)
+                    .await
+                    .map_err(|_| CloudError::Internal)?;
+                migration.commit().await.map_err(|_| CloudError::Internal)?;
                 Ok(pool)
             })
             .await
