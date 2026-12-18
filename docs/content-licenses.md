@@ -1,0 +1,23 @@
+# 内容与第三方声明
+
+## 开放词库
+
+首装词包来自中文维基词典的英语条目，由 Tatu Ylonen 的 Wiktextract 经 Kaikki.org 提取。版本、快照哈希、转换说明见 [来源清单](../data/source-manifest.json)。原始内容、作者历史链接保留在每个词条中。
+
+文本以 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) 提供。Lexora 对数据做了英语筛选、词头合并、稳定义项 ID、引用例句排除、未核验音频排除及索引处理；改编文本继续遵守相同许可。上游同时提供其他许可选项；本项目的分发选择以上许可。许可不意味着维基媒体基金会或原作者认可本应用。
+
+[Kaikki 原始数据说明](https://kaikki.org/zhwiktionary/rawdata.html)与[维基词典版权说明](https://en.wiktionary.org/wiki/Wiktionary:Copyrights)为来源说明。外部引用和录音可能有独立权利，因此本导入器不按词典文本许可推定这些资源可分发。
+
+当前结构检查不能证明译文准确或覆盖完整；[质量报告](reports/dictionary-quality.json)保留缺词与人工复核状态。`data/demo.json` 的 16 条原创示例按 CC0-1.0 提供，仅用于测试。
+
+## 已核验的录音
+
+`hospital` 美式录音：Dvortygirl，[Wikimedia Commons 原始文件](https://commons.wikimedia.org/wiki/File:En-us-hospital.ogg)，[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)。应用逐条保留署名、文件页与许可；其余词没有录音时明确显示缺失。文件通过用户点击后联网播放，未声称已覆盖所有单词。
+
+## 软件、字体与图标
+
+FSRS 使用 `fsrs` 7.0.0（BSD-3-Clause）；依赖锁定见 Cargo.lock。发行时运行 `tools/third_party.py` 收集实际 Rust 依赖的许可元数据与许可文件，并将输出随平台包分发。NSH 预编译运行时与其嵌入资源也必须附带其发行声明；Rust 依赖扫描不涵盖运行时二进制全部内容。
+
+应用字体使用操作系统字体及字体族回退；没有重新分发 Georgia 或平台中文字体。应用图标是本项目绘制的几何书页图形。
+
+项目源代码的对外许可尚待所有者确定，当前 Cargo workspace 设置 `publish = false`；不将数据的 CC BY-SA 许可扩展解释为源代码许可。

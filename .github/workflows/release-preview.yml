@@ -1,0 +1,103 @@
+name: Preview packages
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: macos-latest, target: macos}
+          - {os: ubuntu-24.04, target: linux}
+          - {os: windows-latest, target: windows}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: native-shell/setup-nsh@v1
+        with:
+          version: v0.9.0
+      - uses: Swatinem/rust-cache@v2
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libgtk-4-dev libssl-dev pkg-config
+      - run: cargo test --workspace --locked
+      - run: nsh package apps/client --target ${{ matrix.target }} --out dist/${{ matrix.target }}
+      - run: python3 tools/third_party.py
+        if: runner.os != 'Windows'
+      - run: python tools/third_party.py
+        if: runner.os == 'Windows'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lexora-${{ matrix.target }}-unsigned-preview
+          path: dist/
+  web:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: native-shell/setup-nsh@v1
+        with:
+          version: v0.9.0
+      - run: cargo install wasm-bindgen-cli --version 0.2.130 --locked --root .local/tooling
+      - run: python3 tools/package_web.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lexora-web-preview
+          path: dist/web/
+  ios-simulator:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios-sim
+      - uses: native-shell/setup-nsh@v1
+        with:
+          version: v0.9.0
+      - run: nsh package apps/client --target ios-simulator --out dist/ios-simulator
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lexora-ios-simulator-preview
+          path: dist/ios-simulator/
+  android:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+      - run: echo "ANDROID_NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
+      - uses: native-shell/setup-nsh@v1
+        with:
+          version: v0.9.0
+      - run: nsh package apps/client --target android --abi arm64-v8a --out dist/android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lexora-android-debug-preview
+          path: dist/android/
+  postgres:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: isolated-test-password
+          POSTGRES_DB: lexora_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test -p lexora-server --test cloud -- --include-ignored
+        env:
+          LEXORA_TEST_DATABASE_URL: postgres://postgres:isolated-test-password@localhost:5432/lexora_test

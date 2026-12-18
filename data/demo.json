@@ -1,0 +1,503 @@
+{
+  "schema_version": 1,
+  "source": {
+    "id": "lexora-demo",
+    "name": "Lexora 原创示例词库",
+    "version": "2026.12.18",
+    "license": "CC0-1.0",
+    "attribution": "Original illustrative definitions and sentences prepared for Lexora. Not a licensed commercial dictionary; not professionally reviewed."
+  },
+  "entries": [
+    {
+      "id": "demo:serendipity",
+      "headword": "serendipity",
+      "language": "en",
+      "ipa": "/ˌser.ənˈdɪp.ə.ti/",
+      "source_id": "lexora-demo",
+      "senses": [
+        {
+          "id": "demo:serendipity:1",
+          "part_of_speech": "noun",
+          "definition_en": "The happy experience of finding something valuable when you were looking for something else.",
+          "definition_zh": "不期而遇的美好；意外发现珍贵事物的机缘。",
+          "examples": [
+            {
+              "en": "A wrong turn led us to the garden, a small moment of serendipity.",
+              "zh": "一次走错路，让我们偶然发现了那座花园。"
+            }
+          ],
+          "usage": "常用搭配：by serendipity；a moment of serendipity。"
+        }
+      ],
+      "forms": [],
+      "related": [
+        "ephemeral",
+        "wonder",
+        "chance"
+      ],
+      "etymology": "The name Serendip, once used for Sri Lanka, inspired this word for fortunate discovery."
+    },
+    {
+      "id": "demo:ephemeral",
+      "headword": "ephemeral",
+      "language": "en",
+      "ipa": "/ɪˈfem.ər.əl/",
+      "source_id": "lexora-demo",
+      "senses": [
+        {
+          "id": "demo:ephemeral:1",
+          "part_of_speech": "adjective",
+          "definition_en": "Lasting for only a short time.",
+          "definition_zh": "短暂的；转瞬即逝的。",
+          "examples": [
+            {
+              "en": "The ephemeral glow of sunset filled the room.",
+              "zh": "落日短暂的余晖洒满了房间。"
+            }
+          ],
+          "usage": "常修饰 beauty、moment、pleasure 等词。"
+        }
+      ],
+      "forms": [],
+      "related": [
+        "serendipity",
+        "luminous"
+      ],
+      "etymology": null
+    },
+    {
+      "id": "demo:resilience",
+      "headword": "resilience",
+      "language": "en",
+      "ipa": "/rɪˈzɪl.i.əns/",
+      "source_id": "lexora-demo",
+      "senses": [
+        {
+          "id": "demo:resilience:1",
+          "part_of_speech": "noun",
+          "definition_en": "The ability to recover after difficulty or change.",
+          "definition_zh": "韧性；从困境中恢复的能力。",
+          "examples": [
+            {
+              "en": "The little tree showed remarkable resilience after the storm.",
+              "zh": "暴风雨后，那棵小树展现出惊人的生命力。"
+            }
+          ],
+          "usage": "既可以描述人的心理韧性，也可以描述系统的恢复能力。"
+        }
+      ],
+      "forms": [],
+      "related": [
+        "adapt",
+        "resolve"
+      ],
+      "etymology": null
+    },
+    {
+      "id": "demo:very",
+      "headword": "very",
+      "language": "en",
+      "ipa": "/ˈver.i/",
+      "source_id": "lexora-demo",
+      "senses": [
+        {
+          "id": "demo:very:1",
+          "part_of_speech": "adverb",
+          "definition_en": "To a high degree.",
+          "definition_zh": "很；非常。",
+          "examples": [
+            {
+              "en": "The library is very quiet this morning.",
+              "zh": "今天早晨图书馆非常安静。"
+            }
+          ],
+          "usage": "作副词时，通常放在形容词或副词之前。"
+        },
+        {
+          "id": "demo:very:2",
+          "part_of_speech": "adjective",
+          "definition_en": "Used before a noun to emphasize that exact person or thing.",
+          "definition_zh": "正是那个；恰恰是这个（强调对象本身）。",
+          "examples": [
+            {
+              "en": "The very mechanism that helps us search can also limit what we find.",
+              "zh": "恰恰是帮助我们搜索的那个机制，也可能限制我们发现的内容。"
+            }
+          ],
+          "usage": "the very reason：恰恰是这个原因。此义项不是程度副词“非常”。"
+        }
+      ],
+      "forms": [],
+      "related": [
+        "quiet",
+        "wonder"
+      ],
+      "etymology": null
+    },
+    {
+      "id": "demo:run",
+      "headword": "run",
+      "language": "en",
+      "ipa": "/rʌn/",
+      "source_id": "lexora-demo",
+      "senses": [
+        {
+          "id": "demo:run:1",
+          "part_of_speech": "verb",
+          "definition_en": "To move quickly on foot, or to operate a process or program.",
+          "definition_zh": "跑；运行；运作。",
+          "examples": [
+            {
+              "en": "We run the dictionary locally, even without a connection.",
+              "zh": "即使没有网络，我们也能在本地运行词典。"
+            }
+          ],
+          "usage": "技术语境中，run a program 表示运行程序。"
+        }
+      ],
+      "forms": [
+        "running",
+        "ran",
+        "runs"
+      ],
+      "related": [
+        "context",
+        "adapt"
+      ],
+      "etymology": null
+    },
+    {
+      "id": "demo:context",
+      "headword": "context",
+      "language": "en",
+      "ipa": "/ˈkɒn.tekst/",
+      "source_id": "lexora-demo",
+      "senses": [
+        {
+          "id": "demo:context:1",
+          "part_of_speech": "noun",
+          "definition_en": "The surrounding words or circumstances that help explain a meaning.",
+          "definition_zh": "语境；上下文；背景。",
+          "examples": [
+            {
+              "en": "The meaning becomes clear when you read the sentence in context.",
+              "zh": "结合上下文阅读，这句话的意思就清楚了。"
+            }
+          ],
+          "usage": "常用搭配：in context；out of context。"
+        }
+      ],
+      "forms": [
+        "contexts"
+      ],
+      "related": [
+        "meaning",
+        "very"
+      ],
+      "etymology": null
+    },
+    {
+      "id": "demo:wonder",
+      "headword": "wonder",
+      "language": "en",
+      "ipa": "/ˈwʌn.dər/",
+      "source_id": "lexora-demo",
+      "senses": [
+        {
+          "id": "demo:wonder:1",
+          "part_of_speech": "noun",
+          "definition_en": "A feeling of curiosity and admiration at something unexpected or beautiful.",
+          "definition_zh": "惊奇；赞叹；对世界的好奇。",
+          "examples": [
+            {
+              "en": "She looked at the night sky with quiet wonder.",
+              "zh": "她静静地仰望夜空，心中满是惊叹。"
+            }
+          ],
+          "usage": null
+        }
+      ],
+      "forms": [
+        "wonders"
+      ],
+      "related": [
+        "serendipity",
+        "luminous"
+      ],
+      "etymology": null
+    },
+    {
+      "id": "demo:luminous",
+      "headword": "luminous",
+      "language": "en",
+      "ipa": "/ˈluː.mɪ.nəs/",
+      "source_id": "lexora-demo",
+      "senses": [
+        {
+          "id": "demo:luminous:1",
+          "part_of_speech": "adjective",
+          "definition_en": "Giving off light, or appearing bright and clear.",
+          "definition_zh": "发光的；明亮的；清澈的。",
+          "examples": [
+            {
+              "en": "A luminous moon rose above the water.",
+              "zh": "一轮明月升起，照亮了水面。"
+            }
+          ],
+          "usage": null
+        }
+      ],
+      "forms": [],
+      "related": [
+        "wonder",
+        "ephemeral"
+      ],
+      "etymology": null
+    },
+    {
+      "id": "demo:quiet",
+      "headword": "quiet",
+      "language": "en",
+      "ipa": "/ˈkwaɪ.ət/",
+      "source_id": "lexora-demo",
+      "senses": [
+        {
+          "id": "demo:quiet:1",
+          "part_of_speech": "adjective",
+          "definition_en": "Making little noise; calm and free from disturbance.",
+          "definition_zh": "安静的；平和的。",
+          "examples": [
+            {
+              "en": "This quiet corner is my favourite place to read.",
+              "zh": "这个安静的角落是我最喜欢的阅读之处。"
+            }
+          ],
+          "usage": null
+        }
+      ],
+      "forms": [
+        "quieter",
+        "quietest"
+      ],
+      "related": [
+        "solitude",
+        "very"
+      ],
+      "etymology": null
+    },
+    {
+      "id": "demo:solitude",
+      "headword": "solitude",
+      "language": "en",
+      "ipa": "/ˈsɒl.ɪ.tjuːd/",
+      "source_id": "lexora-demo",
+      "senses": [
+        {
+          "id": "demo:solitude:1",
+          "part_of_speech": "noun",
+          "definition_en": "The state of being alone, especially when it feels peaceful.",
+          "definition_zh": "独处；独居的宁静。",
+          "examples": [
+            {
+              "en": "He found room for new ideas in the solitude of the morning.",
+              "zh": "清晨独处时，他找到了思考新想法的空间。"
+            }
+          ],
+          "usage": "与 loneliness 不同，solitude 可以带有主动选择和享受独处的意味。"
+        }
+      ],
+      "forms": [],
+      "related": [
+        "quiet",
+        "wander"
+      ],
+      "etymology": null
+    },
+    {
+      "id": "demo:wander",
+      "headword": "wander",
+      "language": "en",
+      "ipa": "/ˈwɒn.dər/",
+      "source_id": "lexora-demo",
+      "senses": [
+        {
+          "id": "demo:wander:1",
+          "part_of_speech": "verb",
+          "definition_en": "To move without a fixed route or immediate destination.",
+          "definition_zh": "漫步；闲逛；思绪游移。",
+          "examples": [
+            {
+              "en": "We wandered through the old streets until dusk.",
+              "zh": "我们在老街上漫步，直到黄昏。"
+            }
+          ],
+          "usage": null
+        }
+      ],
+      "forms": [
+        "wandering",
+        "wandered",
+        "wanders"
+      ],
+      "related": [
+        "serendipity",
+        "solitude"
+      ],
+      "etymology": null
+    },
+    {
+      "id": "demo:meaning",
+      "headword": "meaning",
+      "language": "en",
+      "ipa": "/ˈmiː.nɪŋ/",
+      "source_id": "lexora-demo",
+      "senses": [
+        {
+          "id": "demo:meaning:1",
+          "part_of_speech": "noun",
+          "definition_en": "The idea that a word, sentence or action communicates.",
+          "definition_zh": "意思；含义；意义。",
+          "examples": [
+            {
+              "en": "A single word can carry more than one meaning.",
+              "zh": "一个单词可以承载不止一种含义。"
+            }
+          ],
+          "usage": null
+        }
+      ],
+      "forms": [
+        "meanings"
+      ],
+      "related": [
+        "context",
+        "language"
+      ],
+      "etymology": null
+    },
+    {
+      "id": "demo:language",
+      "headword": "language",
+      "language": "en",
+      "ipa": "/ˈlæŋ.ɡwɪdʒ/",
+      "source_id": "lexora-demo",
+      "senses": [
+        {
+          "id": "demo:language:1",
+          "part_of_speech": "noun",
+          "definition_en": "A system of words and rules people use to communicate.",
+          "definition_zh": "语言；表达思想的符号体系。",
+          "examples": [
+            {
+              "en": "Learning a language opens another window on the world.",
+              "zh": "学习一门语言，就为理解世界打开了另一扇窗。"
+            }
+          ],
+          "usage": null
+        }
+      ],
+      "forms": [
+        "languages"
+      ],
+      "related": [
+        "meaning",
+        "context"
+      ],
+      "etymology": null
+    },
+    {
+      "id": "demo:adapt",
+      "headword": "adapt",
+      "language": "en",
+      "ipa": "/əˈdæpt/",
+      "source_id": "lexora-demo",
+      "senses": [
+        {
+          "id": "demo:adapt:1",
+          "part_of_speech": "verb",
+          "definition_en": "To change so that something works in a new situation.",
+          "definition_zh": "适应；调整；改编。",
+          "examples": [
+            {
+              "en": "The layout adapts to a smaller screen.",
+              "zh": "布局会适应更小的屏幕。"
+            }
+          ],
+          "usage": "adapt to 表示适应；adapt something for 表示为某种用途改造。"
+        }
+      ],
+      "forms": [
+        "adapting",
+        "adapted",
+        "adapts"
+      ],
+      "related": [
+        "resilience",
+        "run"
+      ],
+      "etymology": null
+    },
+    {
+      "id": "demo:resolve",
+      "headword": "resolve",
+      "language": "en",
+      "ipa": "/rɪˈzɒlv/",
+      "source_id": "lexora-demo",
+      "senses": [
+        {
+          "id": "demo:resolve:1",
+          "part_of_speech": "verb",
+          "definition_en": "To find an answer to a problem or make a firm decision.",
+          "definition_zh": "解决；下定决心。",
+          "examples": [
+            {
+              "en": "We resolved the problem by reading the original sentence.",
+              "zh": "通过阅读原句，我们解决了这个问题。"
+            }
+          ],
+          "usage": null
+        }
+      ],
+      "forms": [
+        "resolving",
+        "resolved",
+        "resolves"
+      ],
+      "related": [
+        "resilience",
+        "context"
+      ],
+      "etymology": null
+    },
+    {
+      "id": "demo:chance",
+      "headword": "chance",
+      "language": "en",
+      "ipa": "/tʃɑːns/",
+      "source_id": "lexora-demo",
+      "senses": [
+        {
+          "id": "demo:chance:1",
+          "part_of_speech": "noun",
+          "definition_en": "An opportunity, or something that happens without being planned.",
+          "definition_zh": "机会；偶然；可能性。",
+          "examples": [
+            {
+              "en": "By chance, we chose the same book.",
+              "zh": "我们碰巧选中了同一本书。"
+            }
+          ],
+          "usage": null
+        }
+      ],
+      "forms": [
+        "chances"
+      ],
+      "related": [
+        "serendipity",
+        "wonder"
+      ],
+      "etymology": null
+    }
+  ]
+}

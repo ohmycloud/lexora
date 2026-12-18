@@ -1,0 +1,31 @@
+[workspace]
+resolver = "3"
+members = ["apps/client", "apps/server", "crates/*", "tools/dict-cli"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+publish = false
+
+[workspace.dependencies]
+lexora-domain = { path = "crates/lexora-domain" }
+lexora-dictionary = { path = "crates/lexora-dictionary" }
+lexora-storage = { path = "crates/lexora-storage" }
+lexora-learning = { path = "crates/lexora-learning" }
+lexora-sync = { path = "crates/lexora-sync" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+unicode-normalization = "0.1"
+strsim = "0.11"
+rusqlite = { version = "0.38", features = ["bundled"] }
+anyhow = "1"
+nsh-core = "0.9.0"
+uuid = { version = "1", features = ["v4", "serde", "js"] }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = "warn"

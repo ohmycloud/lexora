@@ -1,0 +1,27 @@
+[package]
+name = "lexora-server"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+laravel = { package = "laravel-rust", version = "0.1.6", default-features = false }
+lexora-domain.workspace = true
+lexora-dictionary.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+lexora-sync.workspace = true
+lexora-learning.workspace = true
+uuid.workspace = true
+sha2 = "0.10"
+argon2 = "0.5"
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "json"] }
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls-ring", "postgres", "uuid"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+
+[lints]
+workspace = true

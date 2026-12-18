@@ -1,0 +1,38 @@
+use lexora_dictionary::Dictionary;
+use lexora_domain::MatchKind;
+
+#[test]
+fn search_handles_input_normalization_inflections_and_misspellings() {
+    let dictionary = Dictionary::demo().unwrap();
+    for query in ["  RUN  ", "ＲＵＮ"] {
+        assert_eq!(dictionary.search(query, 10)[0].kind, MatchKind::Exact);
+    }
+    assert_eq!(dictionary.search("running", 10)[0].headword, "run");
+    assert_eq!(dictionary.search("sere", 10)[0].headword, "serendipity");
+    assert_eq!(dictionary.search("语境", 10)[0].headword, "context");
+    assert_eq!(
+        dictionary.search("serendipty", 10)[0].kind,
+        MatchKind::Suggestion
+    );
+    assert!(dictionary.search("%_' OR 1=1 --", 10).is_empty());
+    assert!(dictionary.search("nonexistentword", 10).is_empty());
+    assert!(dictionary.search("", 0).is_empty());
+    assert_eq!(dictionary.search("", usize::MAX).len(), 16);
+}
+
+#[test]
+fn package_validation_rejects_ambiguous_or_unattributed_records() {
+    let dictionary = Dictionary::demo().unwrap();
+    let mut package = dictionary.package().clone();
+    package.entries.push(package.entries[0].clone());
+    assert!(Dictionary::from_package(package).is_err());
+    let mut package = dictionary.package().clone();
+    package.entries[0].source_id = "unknown".into();
+    assert!(Dictionary::from_package(package).is_err());
+    let mut package = dictionary.package().clone();
+    package.entries[0].senses[0].id = package.entries[1].senses[0].id.clone();
+    assert!(Dictionary::from_package(package).is_err());
+    let mut package = dictionary.package().clone();
+    package.schema_version = 2;
+    assert!(Dictionary::from_package(package).is_err());
+}

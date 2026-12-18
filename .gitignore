@@ -1,0 +1,10 @@
+/target/
+**/.nsh/
+/dist/
+/.local/
+*.sqlite*
+.DS_Store
+.env
+
+
+__pycache__/

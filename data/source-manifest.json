@@ -1,0 +1,24 @@
+{
+  "dataset": {
+    "id": "zhwiktionary-en",
+    "name": "中文维基词典 · 英语",
+    "version": "2026-12-01",
+    "license": "CC-BY-SA-4.0",
+    "attribution": "Chinese Wiktionary contributors; extracted by Tatu Ylonen's Wiktextract via Kaikki.org. Lexora filters non-English records, excludes quoted examples and unverified audio, merges normalized headwords and generates content-addressed sense IDs. Adapted text remains CC BY-SA 4.0. Original pages and author histories are linked per entry.",
+    "url": "https://kaikki.org/zhwiktionary/rawdata.html",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "snapshot_url": "https://kaikki.org/zhwiktionary/raw-wiktextract-data.jsonl.gz",
+  "snapshot_sha256": "6ebd8e0f55a226fb38df11d48e6f3d85041b2427da7684bcee2ccf5892189657",
+  "records": 3242715,
+  "headwords": 86206,
+  "unique_senses": 125311,
+  "starter_headwords": 2000,
+  "transformations": [
+    "English entries only",
+    "NFKC case-folded headword merge",
+    "content-addressed sense identifiers",
+    "quoted examples excluded",
+    "unverified audio excluded"
+  ]
+}

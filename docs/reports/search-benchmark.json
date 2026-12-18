@@ -1,0 +1,8 @@
+{
+  "headwords": 86206,
+  "open_ms": 4.4338750000000005,
+  "query_max_us": 149642,
+  "query_p50_us": 147,
+  "query_p95_us": 70844,
+  "samples": 240
+}
