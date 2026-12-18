@@ -118,3 +118,29 @@ fn original_preview_meanings_still_review_after_installing_the_open_dictionary()
     app.wait_for("text:评分已保存，下次复习时间已更新。")
         .unwrap();
 }
+
+#[test]
+fn english_only_meanings_remain_visible_when_saving_and_reopening() {
+    let dir = tempfile::tempdir().unwrap();
+    lexora_storage::DictionaryStore::install(
+        &dir.path().join("dictionary-bundled-20261201-multi.sqlite"),
+        &lexora_dictionary::Dictionary::bundled().unwrap(),
+    )
+    .unwrap();
+    {
+        let mut app = start(1280.0, dir.path());
+        app.type_text("id:search", "very").unwrap();
+        app.press("label:查看 very").unwrap();
+        app.wait_for("text:adv · Much; quite. Using very makes the adjective or adverb stronger.")
+            .unwrap();
+        app.press("label:保存到生词本").unwrap();
+        app.wait_for("text:已保存在本地生词本。").unwrap();
+    }
+    let mut app = start(1280.0, dir.path());
+    app.press("label:生词本").unwrap();
+    app.wait_for("text:Much; quite. Using very makes the adjective or adverb stronger.")
+        .unwrap();
+    app.press("label:查看 very").unwrap();
+    app.wait_for("text:来源：Simple English Wiktionary · 英语释义 · CC-BY-SA-4.0")
+        .unwrap();
+}

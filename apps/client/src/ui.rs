@@ -66,6 +66,22 @@ fn caption(label: &str, p: Palette) -> AnyElement {
         .into_element()
 }
 
+fn primary_definition(sense: &Sense) -> &str {
+    if sense.definition_zh.is_empty() {
+        &sense.definition_en
+    } else {
+        &sense.definition_zh
+    }
+}
+
+fn catalog_name(model: &Model) -> String {
+    if model.backend.additional_sources().is_empty() {
+        model.backend.source().name
+    } else {
+        "开放词库".to_owned()
+    }
+}
+
 fn action(label: &str, p: Palette, on_press: impl Fn() + 'static) -> AnyElement {
     view()
         .role(AccessibilityRole::Button)
@@ -365,7 +381,10 @@ fn results(model: Model) -> impl IntoElement {
                         if let Some(sense) = sense {
                             if !query.is_empty()
                                 && !lexora_dictionary::normalize(&entry.headword).contains(&query)
-                                && !sense.definition_zh.contains(&query)
+                                && !lexora_dictionary::normalize_translation(primary_definition(
+                                    sense,
+                                ))
+                                .contains(&lexora_dictionary::normalize_translation(&query))
                             {
                                 continue;
                             }
@@ -374,7 +393,7 @@ fn results(model: Model) -> impl IntoElement {
                             let sense_id = word.sense_id.clone();
                             rows.push(result_row(
                                 &entry.headword,
-                                &sense.definition_zh,
+                                primary_definition(sense),
                                 "已收藏义项",
                                 p,
                                 move || {
@@ -419,11 +438,7 @@ fn results(model: Model) -> impl IntoElement {
                 .border_t_1()
                 .border_color(move || p.line())
                 .child(caption(
-                    &format!(
-                        "{} · {} 词",
-                        model.backend.source().name,
-                        model.backend.count()
-                    ),
+                    &format!("{} · {} 词", catalog_name(&model), model.backend.count()),
                     p,
                 ))
                 .child(caption(
@@ -724,7 +739,7 @@ fn editor(model: Model) -> AnyElement {
                     .selected
                     .get()
                     .and_then(|e| e.senses.into_iter().find(|s| s.id == sense.get()))
-                    .map(|s| format!("{} · {}", s.part_of_speech, s.definition_zh))
+                    .map(|s| format!("{} · {}", s.part_of_speech, primary_definition(&s)))
                     .unwrap_or_default()
             })
             .text_size(px(15.0))
@@ -929,7 +944,7 @@ fn settings_page(model: Model) -> AnyElement {
     let mut content=view().p_6().gap_5().max_w(px(900.0))
         .child(caption("YOUR LIBRARY / 词库与数据",p))
         .child(text("把词语留在自己手中").text_size(px(29.0)))
-        .child(text(format!("{} · {} 词",source.name,model.backend.count())).text_size(px(20.0)))
+        .child(text(format!("{} · {} 词",catalog_name(&model),model.backend.count())).text_size(px(20.0)))
         .child(caption(&format!("版本 {} · {}",source.version,source.license),p))
         .child(text(source.attribution).text_size(px(13.0)).text_color(move ||p.muted()))
         .child(text("备份包含收藏、语境、私人笔记、原词条快照、复习计划及评分日志。恢复会合并记录并保留较新的本机笔记。"))
