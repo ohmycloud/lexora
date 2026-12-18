@@ -169,3 +169,24 @@ fn learning_migration_backup_restore_and_review_transactions_survive_reopen() {
     assert_eq!(fresh.collection().unwrap().reviews.len(), 1);
     assert!(fresh.snapshot("demo:run").unwrap().is_some());
 }
+
+#[test]
+fn disk_search_folds_chinese_without_changing_the_licensed_definition() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("dictionary.sqlite");
+    DictionaryStore::install(&path, &Dictionary::bundled().unwrap()).unwrap();
+    let store = DictionaryStore::open(&path).unwrap();
+    for query in ["医院", "醫院"] {
+        assert!(
+            store
+                .search(query, 50)
+                .unwrap()
+                .iter()
+                .any(|hit| hit.headword == "hospital")
+        );
+    }
+    assert_eq!(
+        store.entry("wikt:en:hospital").unwrap().unwrap().senses[0].definition_zh,
+        "醫院"
+    );
+}

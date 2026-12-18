@@ -21,3 +21,5 @@ FSRS 使用 `fsrs` 7.0.0（BSD-3-Clause）；依赖锁定见 Cargo.lock。发行
 应用字体使用操作系统字体及字体族回退；没有重新分发 Georgia 或平台中文字体。应用图标是本项目绘制的几何书页图形。
 
 项目源代码的对外许可尚待所有者确定，当前 Cargo workspace 设置 `publish = false`；不将数据的 CC BY-SA 许可扩展解释为源代码许可。
+
+检索字符归一化使用 [OpenCC 1.1.9 的 TSCharacters 表](https://github.com/BYVoid/OpenCC/tree/ver.1.1.9)（Apache-2.0）。原表、许可证、来源与哈希保存在 `data/opencc` 并纳入发行声明；仅对查询和检索索引做字符折叠，不改写原始释义，不宣称完整的短语繁简转换。

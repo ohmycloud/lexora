@@ -35,7 +35,7 @@ impl Backend {
                     .or_else(|| {
                         Storage::get_item("lexora.dictionary.path").map(std::path::PathBuf::from)
                     })
-                    .unwrap_or_else(|| dir.join("dictionary-bundled-20261201.sqlite"));
+                    .unwrap_or_else(|| dir.join("dictionary-bundled-20261201-search2.sqlite"));
                 if !path.exists() {
                     if std::env::var_os("LEXORA_DICTIONARY").is_some()
                         || Storage::get_item("lexora.dictionary.path").is_some()

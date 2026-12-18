@@ -1,7 +1,9 @@
 //! Disk indexes and staged dictionary installation.
 
 use crate::StorageError;
-use lexora_dictionary::{Dictionary, normalize, validate_entry, validate_source};
+use lexora_dictionary::{
+    Dictionary, normalize, normalize_translation, validate_entry, validate_source,
+};
 use lexora_domain::{DictionaryPackage, DictionarySource, Lexeme, MatchKind, SearchHit};
 use rusqlite::{Connection, OpenFlags, OptionalExtension, params};
 use std::{
@@ -105,7 +107,7 @@ impl DictionaryImport {
                 params![gram, entry.id],
             )?;
         }
-        let normalized_definitions = normalize(&definitions);
+        let normalized_definitions = normalize_translation(&definitions);
         let mut cjk_tokens = grams(&normalized_definitions);
         cjk_tokens.extend(
             normalized_definitions
@@ -427,16 +429,29 @@ impl DictionaryStore {
         self.collect("SELECT l.id,l.headword,l.summary FROM forms f JOIN lexemes l ON l.id=f.lexeme_id WHERE f.form=?1 ORDER BY l.headword LIMIT 50",[&query],MatchKind::Inflection,&mut hits,&mut seen)?;
         self.collect("SELECT id,headword,summary FROM lexemes WHERE normalized>=?1 AND normalized<?2 ORDER BY normalized LIMIT 50",params![query,format!("{query}\u{10ffff}")],MatchKind::Prefix,&mut hits,&mut seen)?;
         if hits.is_empty() {
-            let tokens = if query.chars().any(is_cjk) {
-                grams(&query).into_iter().collect::<Vec<_>>()
+            let variants = if query.chars().any(is_cjk) {
+                vec![query.clone(), normalize_translation(&query)]
             } else {
-                query.split_whitespace().map(str::to_owned).collect()
+                vec![query.clone()]
             };
-            let expression = tokens
+            let expression = variants
                 .iter()
-                .map(|s| format!("\"{}\"", s.replace('"', "\"\"")))
+                .map(|variant| {
+                    let tokens = if variant.chars().any(is_cjk) {
+                        grams(variant).into_iter().collect::<Vec<_>>()
+                    } else {
+                        variant.split_whitespace().map(str::to_owned).collect()
+                    };
+                    tokens
+                        .iter()
+                        .map(|s| format!("\"{}\"", s.replace('"', "\"\"")))
+                        .collect::<Vec<_>>()
+                        .join(" AND ")
+                })
+                .filter(|s| !s.is_empty())
+                .map(|s| format!("({s})"))
                 .collect::<Vec<_>>()
-                .join(" AND ");
+                .join(" OR ");
             if !expression.is_empty() {
                 self.collect("SELECT l.id,l.headword,l.summary FROM search_fts f JOIN lexemes l ON l.rowid=f.rowid WHERE search_fts MATCH ?1 ORDER BY rank LIMIT 50",[expression],MatchKind::Translation,&mut hits,&mut seen)?;
             }

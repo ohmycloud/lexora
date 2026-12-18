@@ -36,3 +36,20 @@ fn package_validation_rejects_ambiguous_or_unattributed_records() {
     package.schema_version = 2;
     assert!(Dictionary::from_package(package).is_err());
 }
+
+#[test]
+fn simplified_and_traditional_chinese_find_the_same_source_text() {
+    let dictionary = Dictionary::bundled().unwrap();
+    for query in ["医院", "醫院"] {
+        assert!(
+            dictionary
+                .search(query, 50)
+                .iter()
+                .any(|hit| hit.headword == "hospital")
+        );
+    }
+    assert_eq!(
+        dictionary.entry("wikt:en:hospital").unwrap().senses[0].definition_zh,
+        "醫院"
+    );
+}

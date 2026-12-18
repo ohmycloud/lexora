@@ -28,6 +28,26 @@ pub fn normalize(query: &str) -> String {
         .collect()
 }
 
+/// Folds traditional characters for bilingual search, leaving displayed source text unchanged.
+/// Uses OpenCC 1.1.9's Apache-2.0 character table; this is not phrase translation.
+#[must_use]
+pub fn normalize_translation(query: &str) -> String {
+    static CHARACTERS: std::sync::OnceLock<HashMap<char, char>> = std::sync::OnceLock::new();
+    let characters = CHARACTERS.get_or_init(|| {
+        include_str!("../../../data/opencc/TSCharacters.txt")
+            .lines()
+            .filter_map(|line| {
+                let (from, to) = line.split_once('\t')?;
+                Some((from.chars().next()?, to.chars().next()?))
+            })
+            .collect()
+    });
+    normalize(query)
+        .chars()
+        .map(|c| characters.get(&c).copied().unwrap_or(c))
+        .collect()
+}
+
 /// Checks provenance before a package or stream can be installed.
 ///
 /// # Errors
@@ -159,7 +179,11 @@ impl Dictionary {
             let characters: HashSet<_> = entry
                 .senses
                 .iter()
-                .flat_map(|s| s.definition_zh.chars())
+                .flat_map(|s| {
+                    normalize_translation(&s.definition_zh)
+                        .chars()
+                        .collect::<Vec<_>>()
+                })
                 .collect();
             for c in characters {
                 dictionary.translations.entry(c).or_default().push(i);
@@ -232,17 +256,16 @@ impl Dictionary {
                 }
             }
             if ranked.is_empty() {
-                let candidates = query
+                let translated_query = normalize_translation(&query);
+                let candidates = translated_query
                     .chars()
                     .filter_map(|c| self.translations.get(&c))
                     .min_by_key(|v| v.len());
                 if let Some(candidates) = candidates {
                     for i in candidates {
-                        if self.package.entries[*i]
-                            .senses
-                            .iter()
-                            .any(|s| normalize(&s.definition_zh).contains(&query))
-                        {
+                        if self.package.entries[*i].senses.iter().any(|s| {
+                            normalize_translation(&s.definition_zh).contains(&translated_query)
+                        }) {
                             ranked.insert(*i, (3, MatchKind::Translation));
                             if ranked.len() >= 50 {
                                 break;
