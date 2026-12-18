@@ -1,48 +1,10 @@
 {
   "database": "dictionary.sqlite",
   "integrity": "ok",
-  "headwords": 86206,
-  "unique_senses": 125311,
+  "headwords": 86243,
+  "unique_senses": 125458,
   "sample_headwords": 100,
-  "sample_missing": [
-    "and",
-    "I",
-    "for",
-    "on",
-    "we",
-    "his",
-    "from",
-    "not",
-    "or",
-    "can",
-    "if",
-    "would",
-    "my",
-    "make",
-    "will",
-    "when",
-    "which",
-    "them",
-    "people",
-    "out",
-    "into",
-    "him",
-    "your",
-    "like",
-    "other",
-    "then",
-    "these",
-    "way",
-    "look",
-    "first",
-    "also",
-    "use",
-    "here",
-    "many",
-    "only",
-    "those",
-    "very"
-  ],
+  "sample_missing": [],
   "manual_linguistic_review": "pending; structural validation does not establish translation quality",
   "provenance": {
     "id": "zhwiktionary-en",
@@ -52,5 +14,16 @@
     "attribution": "Chinese Wiktionary contributors; extracted by Tatu Ylonen's Wiktextract via Kaikki.org. Lexora filters non-English records, excludes quoted examples and unverified audio, merges normalized headwords and generates content-addressed sense IDs. Adapted text remains CC BY-SA 4.0. Original pages and author histories are linked per entry.",
     "url": "https://kaikki.org/zhwiktionary/rawdata.html",
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
-  }
+  },
+  "additional_sources": [
+    {
+      "id": "simplewiktionary-en",
+      "name": "Simple English Wiktionary · 英语释义",
+      "version": "2026-12-02",
+      "license": "CC-BY-SA-4.0",
+      "attribution": "Simple English Wiktionary contributors; extracted by Tatu Ylonen's Wiktextract via Kaikki.org. Lexora selects 37 missing common headwords, merges parts of speech, generates content-addressed sense IDs and excludes examples and recordings. Original pages and author histories are linked per entry. Adapted text remains CC BY-SA 4.0.",
+      "url": "https://kaikki.org/simplewiktionary/rawdata.html",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    }
+  ]
 }

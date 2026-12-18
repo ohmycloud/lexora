@@ -1,6 +1,6 @@
 # Lexora · 词间
 
-离线优先的英语词典与语境学习应用。客户端为纯 Rust NSH 0.9，服务端为 Laravel Rust 0.1.6。查词、按义项收藏、笔记、备份和 FSRS 复习不依赖账号。
+离线优先的英语词典与语境学习应用。客户端为纯 Rust NSH 0.9，服务端为 Laravel Rust 0.4.0。查词、按义项收藏、笔记、备份和 FSRS 复习不依赖账号。
 
 项目正在按 M0–M4 交付，真实完成度和阻塞项见 [里程碑](docs/roadmap.md)，检查结果见 [验证记录](docs/validation.md)。平台包和开放数据不等同于已经完成商店发行。
 
@@ -13,9 +13,9 @@ cargo run -p lexora-client
 cargo run -p lexora-server -- serve --host 127.0.0.1 --port 8000
 ```
 
-默认首装包含 2,000 个英语词头的开放词包。数据来自中文维基词典，主要提供中文释义；不会编造缺失的英文释义、IPA、例句或录音。来源存在覆盖缺口，见 [内容质量报告](docs/reports/dictionary-quality.json)。
+默认首装包含 2,037 个英语词头的开放词包。数据来自中文维基词典，主要提供中文释义；不会编造缺失的英文释义、IPA、例句或录音。来源存在覆盖缺口，见 [内容质量报告](docs/reports/dictionary-quality.json)。
 
-完整的本机开放词库位于 `.local/dictionary.sqlite`，包含 86,206 个词头和 125,311 个去重义项。可从应用设置安装 SQLite 文件，或开发时指定：
+完整的本机开放词库位于 `.local/dictionary.sqlite`，包含 86,243 个词头和 125,458 个去重义项。可从应用设置安装 SQLite 文件，或开发时指定：
 
 ```sh
 LEXORA_DICTIONARY="$PWD/.local/dictionary.sqlite" cargo run -p lexora-client

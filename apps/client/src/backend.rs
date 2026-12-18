@@ -35,7 +35,7 @@ impl Backend {
                     .or_else(|| {
                         Storage::get_item("lexora.dictionary.path").map(std::path::PathBuf::from)
                     })
-                    .unwrap_or_else(|| dir.join("dictionary-bundled-20261201-search2.sqlite"));
+                    .unwrap_or_else(|| dir.join("dictionary-bundled-20261201-multi.sqlite"));
                 if !path.exists() {
                     if std::env::var_os("LEXORA_DICTIONARY").is_some()
                         || Storage::get_item("lexora.dictionary.path").is_some()
@@ -404,6 +404,14 @@ pub(crate) async fn recover(backup: &Backup) -> Result<(), String> {
 }
 
 impl Backend {
+    pub fn additional_sources(&self) -> Vec<lexora_domain::DictionarySource> {
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(store) = &self.installed {
+            return store.additional_sources().to_vec();
+        }
+        self.dictionary.package().additional_sources.clone()
+    }
+
     pub fn entry_source(&self, entry: &Lexeme) -> lexora_domain::DictionarySource {
         if entry.source_id == "lexora-demo" {
             return Dictionary::demo()
@@ -411,6 +419,15 @@ impl Backend {
                 .package()
                 .source
                 .clone();
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(store) = &self.installed
+            && let Some(source) = store.source_for(&entry.source_id)
+        {
+            return source.clone();
+        }
+        if let Some(source) = self.dictionary.source_for(&entry.source_id) {
+            return source.clone();
         }
         if entry.source_id == self.source().id {
             return self.source();

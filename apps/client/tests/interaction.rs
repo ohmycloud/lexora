@@ -3,7 +3,7 @@ use nsh_engine::EngineConfig;
 use nsh_testing::Headless;
 
 fn start(width: f32, path: &std::path::Path) -> Headless {
-    let fixture = path.join("dictionary-bundled-20261201-search2.sqlite");
+    let fixture = path.join("dictionary-bundled-20261201-multi.sqlite");
     if !fixture.exists() {
         lexora_storage::DictionaryStore::install(
             &fixture,
@@ -88,8 +88,7 @@ fn a_saved_meaning_can_be_reviewed_and_reopening_preserves_the_schedule() {
 fn original_preview_meanings_still_review_after_installing_the_open_dictionary() {
     let dir = tempfile::tempdir().unwrap();
     lexora_storage::DictionaryStore::install(
-        &dir.path()
-            .join("dictionary-bundled-20261201-search2.sqlite"),
+        &dir.path().join("dictionary-bundled-20261201-multi.sqlite"),
         &lexora_dictionary::Dictionary::bundled().unwrap(),
     )
     .unwrap();

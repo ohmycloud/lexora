@@ -944,6 +944,17 @@ fn settings_page(model: Model) -> AnyElement {
                 .child(action("取消恢复",p,move ||cancel.set(None))).into_element()
         }))
         .child(caption("备份未加密，请保存到你信任的位置。清除浏览器站点数据或卸载应用可能删除本地记录。",p));
+    for source in model.backend.additional_sources() {
+        content = content
+            .child(caption(
+                &format!(
+                    "补充来源：{} · {} · {}",
+                    source.name, source.version, source.license
+                ),
+                p,
+            ))
+            .child(caption(&source.attribution, p));
+    }
     #[cfg(not(target_arch = "wasm32"))]
     {
         let choose = model.clone();

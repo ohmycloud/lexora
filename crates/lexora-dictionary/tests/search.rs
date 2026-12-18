@@ -53,3 +53,23 @@ fn simplified_and_traditional_chinese_find_the_same_source_text() {
         "醫院"
     );
 }
+
+#[test]
+fn common_word_supplement_retains_its_independent_source() {
+    let dictionary = Dictionary::bundled().unwrap();
+    for query in ["and", "I", "for", "very", "people"] {
+        let hit = &dictionary.search(query, 10)[0];
+        assert_eq!(hit.kind, MatchKind::Exact, "query {query}");
+        let entry = dictionary.entry(&hit.lexeme_id).unwrap();
+        assert_eq!(entry.source_id, "simplewiktionary-en");
+        assert!(entry.original_url.contains("simple.wiktionary.org"));
+        assert!(!entry.senses[0].definition_en.is_empty());
+        assert_eq!(
+            dictionary.source_for(&entry.source_id).unwrap().version,
+            "2026-12-02"
+        );
+    }
+    let mut bad = dictionary.package().clone();
+    bad.additional_sources.push(bad.source.clone());
+    assert!(Dictionary::from_package(bad).is_err());
+}

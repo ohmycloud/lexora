@@ -20,5 +20,9 @@
     "content-addressed sense identifiers",
     "quoted examples excluded",
     "unverified audio excluded"
-  ]
+  ],
+  "supplement_manifest": "supplement-manifest.json",
+  "starter_total_headwords": 2037,
+  "starter_primary_headwords": 2000,
+  "starter_supplement_headwords": 37
 }

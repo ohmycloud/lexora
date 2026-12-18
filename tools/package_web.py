@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build the NSH Web host and add versioned, atomic offline installation."""
-import hashlib, json, os, pathlib, subprocess, sys
+import hashlib, json, os, pathlib, shutil, subprocess, sys
 root=pathlib.Path(__file__).resolve().parents[1]
 env=os.environ.copy()
 env["PATH"]=str(root/".local/tooling/bin")+os.pathsep+env["PATH"]
@@ -12,6 +12,8 @@ if sys.platform=='darwin':
         if llvm.exists():env[key]=str(llvm)
 subprocess.run(['nsh','package','apps/client','--target','web','--out','dist/web'],cwd=root,env=env,check=True)
 p=root/'dist/web/Lexora'
+subprocess.run([sys.executable, str(root/'tools/third_party.py')],cwd=root,env=env,check=True)
+shutil.copy2(root/'dist/legal/THIRD_PARTY_NOTICES.txt', p/'THIRD_PARTY_NOTICES.txt')
 html=(p/'index.html').read_text().replace('<html lang="en">','<html lang="zh-CN">')
 for suffix in ('.gz','.br'):(p/('index.html'+suffix)).unlink(missing_ok=True)
 html=html.replace('</head>','<link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#315f51"></head>')

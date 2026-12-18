@@ -23,3 +23,7 @@ FSRS 使用 `fsrs` 7.0.0（BSD-3-Clause）；依赖锁定见 Cargo.lock。发行
 项目源代码的对外许可尚待所有者确定，当前 Cargo workspace 设置 `publish = false`；不将数据的 CC BY-SA 许可扩展解释为源代码许可。
 
 检索字符归一化使用 [OpenCC 1.1.9 的 TSCharacters 表](https://github.com/BYVoid/OpenCC/tree/ver.1.1.9)（Apache-2.0）。原表、许可证、来源与哈希保存在 `data/opencc` 并纳入发行声明；仅对查询和检索索引做字符折叠，不改写原始释义，不宣称完整的短语繁简转换。
+
+## Simple English 常用词补充
+
+中文源缺失的 37 个常用词使用 [Simple English Wiktionary 的 Kaikki 原始快照](https://kaikki.org/simplewiktionary/rawdata.html)（2026-12-02 dump，2026-12-14 提取）。按该站 [CC BY-SA 4.0 许可](https://simple.wiktionary.org/wiki/Wiktionary:Copyrights)分发，保留独立 `simplewiktionary-en` 来源、版本、作者署名、稳定义项 ID 与每条作者历史链接。转换仅选择词头、合并词性和生成义项 ID，排除例句和录音；不生成缺失中文释义。完整 SHA-256 与词表见 `data/supplement-manifest.json`。

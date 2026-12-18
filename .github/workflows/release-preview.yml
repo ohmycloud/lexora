@@ -42,7 +42,7 @@ jobs:
       - uses: native-shell/setup-nsh@v1
         with:
           version: v0.9.0
-      - run: sudo apt-get update && sudo apt-get install -y libgtk-4-dev libssl-dev pkg-config clang
+      - run: sudo apt-get update && sudo apt-get install -y libgtk-4-dev libssl-dev pkg-config clang llvm lld
       - run: cargo install wasm-bindgen-cli --version 0.2.130 --locked --root .local/tooling
       - run: python3 tools/package_web.py
       - uses: actions/upload-artifact@v4
@@ -60,10 +60,13 @@ jobs:
         with:
           version: v0.9.0
       - run: nsh package apps/client --target ios-simulator --out dist/ios-simulator
+      - run: python3 tools/third_party.py
       - uses: actions/upload-artifact@v4
         with:
           name: lexora-ios-simulator-preview
-          path: dist/ios-simulator/
+          path: |
+            dist/ios-simulator/
+            dist/legal/
   android:
     runs-on: ubuntu-24.04
     steps:
@@ -84,10 +87,13 @@ jobs:
         with:
           version: v0.9.0
       - run: nsh package apps/client --target android --abi arm64-v8a --out dist/android
+      - run: python3 tools/third_party.py
       - uses: actions/upload-artifact@v4
         with:
           name: lexora-android-debug-preview
-          path: dist/android/
+          path: |
+            dist/android/
+            dist/legal/
   postgres:
     runs-on: ubuntu-24.04
     services:

@@ -6,7 +6,7 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
-laravel = { package = "laravel-rust", version = "0.1.6", default-features = false }
+laravel = { package = "laravel-rust", version = "0.4.0", default-features = false }
 lexora-domain.workspace = true
 lexora-dictionary.workspace = true
 serde.workspace = true

@@ -190,3 +190,26 @@ fn disk_search_folds_chinese_without_changing_the_licensed_definition() {
         "醫院"
     );
 }
+
+#[test]
+fn supplemental_source_survives_disk_reopen_export_and_reindex() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("dictionary.sqlite");
+    let dictionary = Dictionary::bundled().unwrap();
+    DictionaryStore::install(&path, &dictionary).unwrap();
+    DictionaryStore::rebuild(&path).unwrap();
+    let store = DictionaryStore::open(&path).unwrap();
+    store.verify().unwrap();
+    let entry = store.entry("simple:en:and").unwrap().unwrap();
+    assert_eq!(
+        store.source_for(&entry.source_id).unwrap().id,
+        "simplewiktionary-en"
+    );
+    let exported = Dictionary::from_package(store.package(usize::MAX).unwrap()).unwrap();
+    assert_eq!(exported.entry(&entry.id).unwrap(), &entry);
+    assert!(DictionaryStore::supplement(&path, &dictionary).is_err());
+    assert_eq!(
+        DictionaryStore::open(&path).unwrap().len(),
+        dictionary.package().entries.len()
+    );
+}

@@ -75,7 +75,10 @@ fn build(database: Option<String>) -> Result<Application, PackageError> {
                 });
                 route.get("/v1/dictionary/packages", move || {
                     let dictionary = Arc::clone(&dictionary);
-                    async move { Json(json!({"data": [dictionary.package().source], "entry_count": dictionary.package().entries.len()})) }
+                    async move {
+                        let sources = std::iter::once(&dictionary.package().source).chain(&dictionary.package().additional_sources).collect::<Vec<_>>();
+                        Json(json!({"data": sources, "entry_count": dictionary.package().entries.len()}))
+                    }
                 });
             });
         }).create())

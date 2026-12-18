@@ -8,7 +8,7 @@ use lexora_domain::{DictionaryPackage, DictionarySource, Lexeme, MatchKind, Sear
 use rusqlite::{Connection, OpenFlags, OptionalExtension, params};
 use std::{
     cell::Cell,
-    collections::HashSet,
+    collections::{BTreeMap, HashSet},
     path::{Path, PathBuf},
     time::Duration,
 };
@@ -23,6 +23,7 @@ pub struct DictionaryImport {
     temporary: NamedTempFile,
     destination: PathBuf,
     source: DictionarySource,
+    additional_sources: BTreeMap<String, DictionarySource>,
     failed: Cell<bool>,
 }
 
@@ -58,8 +59,32 @@ impl DictionaryImport {
             temporary,
             destination: destination.to_owned(),
             source,
+            additional_sources: BTreeMap::new(),
             failed: Cell::new(false),
         })
+    }
+
+    /// Registers another source before inserting its entries, preserving its own attribution.
+    ///
+    /// # Errors
+    /// Rejects missing provenance or a source ID with different metadata.
+    pub fn add_source(&mut self, source: DictionarySource) -> Result<(), StorageError> {
+        validate_source(&source)?;
+        let old = if source.id == self.source.id {
+            Some(&self.source)
+        } else {
+            self.additional_sources.get(&source.id)
+        };
+        if let Some(old) = old {
+            if *old != source {
+                return Err(StorageError::Invalid(
+                    "source ID has conflicting metadata".into(),
+                ));
+            }
+        } else {
+            self.additional_sources.insert(source.id.clone(), source);
+        }
+        Ok(())
     }
 
     /// Validates and inserts one lexeme, enforcing global ID uniqueness in SQLite.
@@ -75,7 +100,14 @@ impl DictionaryImport {
     }
 
     fn insert_inner(&self, entry: &Lexeme) -> Result<(), StorageError> {
-        validate_entry(entry, &self.source)?;
+        let source = if entry.source_id == self.source.id {
+            &self.source
+        } else {
+            self.additional_sources
+                .get(&entry.source_id)
+                .ok_or_else(|| StorageError::Invalid("entry has an unknown source".into()))?
+        };
+        validate_entry(entry, source)?;
         let summary = summary(entry);
         let normalized = normalize(&entry.headword);
         self.connection.execute("INSERT INTO lexemes(id,language,normalized,headword,summary,record) VALUES (?1,?2,?3,?4,?5,?6)",
@@ -203,6 +235,10 @@ impl DictionaryImport {
             ("schema", SCHEMA.to_owned()),
             ("source", serde_json::to_string(&self.source)?),
             ("entry_count", count.to_string()),
+            (
+                "additional_sources",
+                serde_json::to_string(&self.additional_sources.into_values().collect::<Vec<_>>())?,
+            ),
         ] {
             self.connection
                 .execute("INSERT INTO metadata VALUES (?1,?2)", params![key, value])?;
@@ -269,6 +305,7 @@ pub struct DictionaryStore {
     connection: Connection,
     source: DictionarySource,
     count: usize,
+    additional_sources: Vec<DictionarySource>,
     legacy: Option<Dictionary>,
 }
 
@@ -278,8 +315,29 @@ impl DictionaryStore {
     /// # Errors
     /// A failed rebuild leaves the currently installed package and its records intact.
     pub fn rebuild(path: &Path) -> Result<usize, StorageError> {
+        Self::rebuild_with(path, None)
+    }
+
+    /// Adds a disjoint attributed package through a complete atomic rebuild.
+    ///
+    /// # Errors
+    /// Duplicate headwords/IDs and conflicting sources abort the stage, preserving the active file.
+    pub fn supplement(path: &Path, supplement: &Dictionary) -> Result<usize, StorageError> {
+        Self::rebuild_with(path, Some(supplement))
+    }
+
+    fn rebuild_with(path: &Path, supplement: Option<&Dictionary>) -> Result<usize, StorageError> {
         let current = Self::open(path)?;
-        let stage = DictionaryImport::begin(path, current.source.clone())?;
+        let mut stage = DictionaryImport::begin(path, current.source.clone())?;
+        for source in &current.additional_sources {
+            stage.add_source(source.clone())?;
+        }
+        if let Some(supplement) = supplement {
+            stage.add_source(supplement.package().source.clone())?;
+            for source in &supplement.package().additional_sources {
+                stage.add_source(source.clone())?;
+            }
+        }
         let mut statement = current
             .connection
             .prepare("SELECT record FROM lexemes ORDER BY rowid")?;
@@ -291,6 +349,11 @@ impl DictionaryStore {
         }
         drop(statement);
         drop(current);
+        if let Some(supplement) = supplement {
+            for entry in &supplement.package().entries {
+                stage.insert(entry)?;
+            }
+        }
         stage.finish()
     }
 
@@ -299,7 +362,10 @@ impl DictionaryStore {
     /// # Errors
     /// Returns validation, IO and database errors without promoting incomplete content.
     pub fn install(path: &Path, dictionary: &Dictionary) -> Result<(), StorageError> {
-        let stage = DictionaryImport::begin(path, dictionary.package().source.clone())?;
+        let mut stage = DictionaryImport::begin(path, dictionary.package().source.clone())?;
+        for source in &dictionary.package().additional_sources {
+            stage.add_source(source.clone())?;
+        }
         for entry in &dictionary.package().entries {
             stage.insert(entry)?;
         }
@@ -329,6 +395,7 @@ impl DictionaryStore {
             return Ok(Self {
                 source: dictionary.package().source.clone(),
                 count: dictionary.package().entries.len(),
+                additional_sources: dictionary.package().additional_sources.clone(),
                 connection,
                 legacy: Some(dictionary),
             });
@@ -352,10 +419,29 @@ impl DictionaryStore {
         let count = count
             .parse()
             .map_err(|_| StorageError::Invalid("invalid entry count".into()))?;
+        let additional: Option<String> = connection
+            .query_row(
+                "SELECT value FROM metadata WHERE key='additional_sources'",
+                [],
+                |row| row.get(0),
+            )
+            .optional()?;
+        let additional_sources: Vec<DictionarySource> = additional
+            .map(|json| serde_json::from_str(&json))
+            .transpose()?
+            .unwrap_or_default();
+        let mut ids = HashSet::from([source.id.clone()]);
+        for source in &additional_sources {
+            validate_source(source)?;
+            if !ids.insert(source.id.clone()) {
+                return Err(StorageError::Invalid("duplicate source ID".into()));
+            }
+        }
         Ok(Self {
             connection,
             source,
             count,
+            additional_sources,
             legacy: None,
         })
     }
@@ -365,6 +451,20 @@ impl DictionaryStore {
     pub fn source(&self) -> &DictionarySource {
         &self.source
     }
+    /// Independently attributed supplementary sources in this installed package.
+    #[must_use]
+    pub fn additional_sources(&self) -> &[DictionarySource] {
+        &self.additional_sources
+    }
+
+    /// Resolves the original source associated with a particular entry.
+    #[must_use]
+    pub fn source_for(&self, id: &str) -> Option<&DictionarySource> {
+        std::iter::once(&self.source)
+            .chain(&self.additional_sources)
+            .find(|source| source.id == id)
+    }
+
     /// Number of installed headwords, read from committed package metadata.
     #[must_use]
     pub fn len(&self) -> usize {
@@ -534,6 +634,23 @@ impl DictionaryStore {
                 self.count
             )));
         }
+        if self.legacy.is_none() {
+            let mut rows = self.connection.prepare("SELECT id,record FROM lexemes")?;
+            let records = rows.query_map([], |row| {
+                Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+            })?;
+            for record in records {
+                let (id, json) = record?;
+                let entry: Lexeme = serde_json::from_str(&json)?;
+                let source = self
+                    .source_for(&entry.source_id)
+                    .ok_or_else(|| StorageError::Invalid("entry has an unknown source".into()))?;
+                if entry.id != id {
+                    return Err(StorageError::Invalid("entry key mismatch".into()));
+                }
+                validate_entry(&entry, source)?;
+            }
+        }
         Ok(())
     }
 
@@ -559,6 +676,7 @@ impl DictionaryStore {
         Ok(DictionaryPackage {
             schema_version: 1,
             source: self.source.clone(),
+            additional_sources: self.additional_sources.clone(),
             entries,
         })
     }

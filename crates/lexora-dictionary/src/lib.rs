@@ -142,6 +142,13 @@ impl Dictionary {
             return Err(invalid("only schema version 1 is supported"));
         }
         validate_source(&package.source)?;
+        let mut source_ids = HashSet::from([package.source.id.as_str()]);
+        for source in &package.additional_sources {
+            validate_source(source)?;
+            if !source_ids.insert(source.id.as_str()) {
+                return Err(invalid("duplicate source ID"));
+            }
+        }
         if package.entries.is_empty() {
             return Err(invalid("package contains no entries"));
         }
@@ -149,7 +156,11 @@ impl Dictionary {
         let mut sense_ids = HashSet::new();
         let mut headwords = HashSet::new();
         for entry in &package.entries {
-            validate_entry(entry, &package.source)?;
+            let source = std::iter::once(&package.source)
+                .chain(&package.additional_sources)
+                .find(|source| source.id == entry.source_id)
+                .ok_or_else(|| invalid("entry has an unknown source"))?;
+            validate_entry(entry, source)?;
             if !lexeme_ids.insert(&entry.id)
                 || !headwords.insert((entry.language.as_str(), normalize(&entry.headword)))
             {
@@ -215,6 +226,14 @@ impl Dictionary {
     #[must_use]
     pub fn package(&self) -> &DictionaryPackage {
         &self.package
+    }
+
+    /// Resolves attribution for an entry without assigning it to the primary source.
+    #[must_use]
+    pub fn source_for(&self, id: &str) -> Option<&DictionarySource> {
+        std::iter::once(&self.package.source)
+            .chain(&self.package.additional_sources)
+            .find(|source| source.id == id)
     }
 
     /// Resolves a stable lexeme ID without changing the query or guessing a meaning.

@@ -98,7 +98,10 @@ pub struct DictionaryPackage {
     pub schema_version: u32,
     /// Provenance retained for every imported record.
     pub source: DictionarySource,
-    /// Lexemes from this single source.
+    /// Additional independently attributed sources, absent in older single-source packages.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub additional_sources: Vec<DictionarySource>,
+    /// Lexemes whose source IDs resolve to the primary or an additional source.
     pub entries: Vec<Lexeme>,
 }
 

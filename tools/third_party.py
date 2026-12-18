@@ -27,4 +27,9 @@ if nsh_root.exists():
             target=output/'nsh-runtime'/relative;target.parent.mkdir(parents=True,exist_ok=True)
             shutil.copy2(file,target);runtime_files.append(str(relative))
 (output/'nsh-runtime-files.json').write_text(json.dumps(runtime_files,indent=2)+'\n')
+notices=[]
+for file in sorted(output.rglob('*')):
+    if file.is_file() and file.name.upper().startswith(('LICENSE','LICENCE','COPYING','NOTICE')):
+        notices.append('\n\n===== '+str(file.relative_to(output))+' =====\n'+file.read_text(errors='replace'))
+(output/'THIRD_PARTY_NOTICES.txt').write_text('Lexora third-party notices. Cargo metadata is in rust-dependencies.json.\n'+''.join(notices))
 print('Collected',len(records),'Cargo dependency records and',len(runtime_files),'NSH distribution notices. Review missing license files and binary coverage before release.')

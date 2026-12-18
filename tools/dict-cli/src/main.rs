@@ -26,6 +26,11 @@ fn main() -> Result<()> {
                 dictionary.package().entries.len()
             );
         }
+        [command, database, supplement] if command == "supplement" => {
+            let package = Dictionary::from_json(&fs::read_to_string(supplement)?)?;
+            let count = DictionaryStore::supplement(Path::new(database), &package)?;
+            println!("Supplemented {count} headwords with independent source attribution");
+        }
         [command, database, query] if command == "search" => {
             let dictionary = DictionaryStore::open(Path::new(database))?;
             for hit in dictionary.search(query, 20)? {
