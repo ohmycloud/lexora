@@ -14,12 +14,12 @@ subprocess.run(['nsh','package','apps/client','--target','web','--out','dist/web
 p=root/'dist/web/Lexora'
 subprocess.run([sys.executable, str(root/'tools/third_party.py')],cwd=root,env=env,check=True)
 shutil.copy2(root/'dist/legal/THIRD_PARTY_NOTICES.txt', p/'THIRD_PARTY_NOTICES.txt')
-html=(p/'index.html').read_text().replace('<html lang="en">','<html lang="zh-CN">')
+html=(p/'index.html').read_text(encoding='utf-8').replace('<html lang="en">','<html lang="zh-CN">')
 for suffix in ('.gz','.br'):(p/('index.html'+suffix)).unlink(missing_ok=True)
 html=html.replace('</head>','<link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#315f51"></head>')
 html=html.replace('</body>','<script src="./offline.js" defer></script></body>')
-(p/'index.html').write_text(html)
-(p/'manifest.webmanifest').write_text(json.dumps({'id':'./','name':'Lexora · 词间','short_name':'词间','lang':'zh-CN','start_url':'./','scope':'./','display':'standalone','background_color':'#f8f7f3','theme_color':'#315f51','icons':[{'src':'./icon.png','sizes':'512x512','type':'image/png','purpose':'any maskable'}]}))
+(p/'index.html').write_text(html,encoding='utf-8')
+(p/'manifest.webmanifest').write_text(json.dumps({'id':'./','name':'Lexora · 词间','short_name':'词间','lang':'zh-CN','start_url':'./','scope':'./','display':'standalone','background_color':'#f8f7f3','theme_color':'#315f51','icons':[{'src':'./icon.png','sizes':'512x512','type':'image/png','purpose':'any maskable'}]}),encoding='utf-8')
 (p/'icon.png').write_bytes((root/'apps/client/assets/icon.png').read_bytes())
 (p/'offline.js').write_text('''if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').then(reg => {
@@ -30,7 +30,7 @@ html=html.replace('</body>','<script src="./offline.js" defer></script></body>')
     offer();reg.addEventListener('updatefound',()=>reg.installing.addEventListener('statechange',offer));
     let refreshing=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!refreshing){refreshing=true;location.reload();}});
   }).catch(error=>console.warn('离线安装未完成',error));
-}''')
+}''',encoding='utf-8')
 files=sorted('./'+f.relative_to(p).as_posix() for f in p.rglob('*') if f.is_file() and f.suffix not in ('.gz','.br') and f.name not in ('sw.js',))
 version=hashlib.sha256(b''.join((p/f[2:]).read_bytes() for f in files)).hexdigest()[:16]
 (p/'sw.js').write_text('const CACHE="lexora-'+version+'";const FILES='+json.dumps(files)+''';
@@ -45,5 +45,5 @@ self.addEventListener('fetch',event=>{
   if(event.request.mode==='navigate'){try{return await fetch(event.request);}catch{return await cache.match('./index.html');}}
   return (await cache.match(event.request))||fetch(event.request);
  })());
-});''')
+});''',encoding='utf-8')
 print('Offline package:',p,'version',version,'precache files',len(files))

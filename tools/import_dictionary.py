@@ -2,7 +2,7 @@
 """Download the documented snapshot, verify its identity, stream import, then validate."""
 import hashlib,json,os,pathlib,subprocess,sys,urllib.request
 root=pathlib.Path(__file__).resolve().parents[1]
-manifest=json.loads((root/'data/source-manifest.json').read_text())
+manifest=json.loads((root/'data/source-manifest.json').read_text(encoding='utf-8'))
 source=root/'.local/sources/zhwiktionary-20261201.jsonl.gz';source.parent.mkdir(parents=True,exist_ok=True)
 if not source.exists():
     temporary=source.with_suffix('.download')

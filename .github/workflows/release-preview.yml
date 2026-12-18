@@ -6,20 +6,22 @@ on:
         description: Preview jobs to build
         type: choice
         default: all
-        options: [all, desktop, web, ios-simulator, android, postgres]
+        options: [all, desktop, macos, linux, windows, web, ios-simulator, android, postgres]
 permissions:
   contents: read
 jobs:
   desktop:
-    if: ${{ inputs.component == 'all' || inputs.component == 'desktop' }}
+    if: ${{ contains(fromJSON('["all","desktop","macos","linux","windows"]'), inputs.component) }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - {os: macos-15-intel, target: macos}
-          - {os: ubuntu-24.04, target: linux}
-          - {os: windows-latest, target: windows}
-    runs-on: ${{ matrix.os }}
+        target: >-
+          ${{ fromJSON(
+            inputs.component == 'macos' && '["macos"]' ||
+            inputs.component == 'linux' && '["linux"]' ||
+            inputs.component == 'windows' && '["windows"]' ||
+            '["macos","linux","windows"]') }}
+    runs-on: ${{ fromJSON('{"macos":"macos-15-intel","linux":"ubuntu-24.04","windows":"windows-latest"}')[matrix.target] }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
