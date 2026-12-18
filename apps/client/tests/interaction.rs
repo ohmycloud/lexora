@@ -16,6 +16,8 @@ fn start(width: f32, path: &std::path::Path) -> Headless {
     config.data_dir = Some(path.to_owned());
     let mut app = Headless::start(config).expect("NSH headless engine starts");
     app.first_render().expect("dictionary renders");
+    app.wait_for("id:search")
+        .expect("dictionary initialization finishes before interactions");
     app
 }
 
