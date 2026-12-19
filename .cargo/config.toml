@@ -1,0 +1,4 @@
+# Accessibility's Swift bridge uses @rpath on Intel macOS. Apply this to final
+# binaries as well as tests; dependency build-script link arguments do not propagate.
+[target.'cfg(target_os = "macos")']
+rustflags = ["-C", "link-arg=-Wl,-rpath,/usr/lib/swift"]
