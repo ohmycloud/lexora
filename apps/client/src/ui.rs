@@ -225,6 +225,8 @@ fn action(label: &str, p: Palette, on_press: impl Fn() + 'static) -> AnyElement 
 }
 
 pub(crate) fn shell(model: Model) -> impl IntoElement {
+    crate::lookup::mount(&model);
+    let popup = model.clone();
     let p = Palette(model.night);
     let layout = model.clone();
     let message = model.message;
@@ -327,6 +329,208 @@ pub(crate) fn shell(model: Model) -> impl IntoElement {
                     .text_color(move || p.green()),
                 ),
         )
+        .child(lookup_window(popup))
+}
+
+fn lookup_window(model: Model) -> AnyElement {
+    let open = model.lookup.open;
+    if os().is_desktop() {
+        use nsh_core::element::desktop;
+        let close = model.clone();
+        let mut attributes = nsh_core::desktop::WindowAttributes::default();
+        attributes.activate = Some(false);
+        attributes.focusable = Some(true);
+        attributes.close_on_blur = Some(false);
+        desktop::window()
+            .id("selection-translation")
+            .kind(nsh_core::desktop::WindowKind::Popup)
+            .title("词间 · 取词翻译")
+            .default_size(size(px(420.0), px(620.0)))
+            .attributes(attributes)
+            .open(move || open.get())
+            .on_open_change(move |event| {
+                if !event.open {
+                    close.lookup.close();
+                }
+            })
+            .content(move || {
+                *model.lookup.popup.borrow_mut() = Some(desktop::current_window());
+                model.position_lookup_window();
+                lookup_card(model.clone())
+            })
+            .into_element()
+    } else {
+        when(
+            move || open.get(),
+            move || {
+                overlay()
+                    .absolute()
+                    .inset_0()
+                    .p_4()
+                    .justify_center()
+                    .items_center()
+                    .child(
+                        view()
+                            .w_full()
+                            .max_w(px(420.0))
+                            .h_full()
+                            .max_h(px(560.0))
+                            .child(lookup_card(model.clone())),
+                    )
+            },
+        )
+        .into_element()
+    }
+}
+
+fn lookup_card(model: Model) -> AnyElement {
+    use crate::lookup::{Target, Translation};
+    let p = Palette(model.night);
+    let close = model.lookup.clone();
+    let query = model.lookup.query;
+    let changed = model.lookup.clone();
+    let lookup = model.clone();
+    let submit = model.clone();
+    let state = model.clone();
+    view()
+        .flex_1()
+        .p_4()
+        .gap_3()
+        .bg(move || p.paper())
+        .text_color(move || p.ink())
+        .child(
+            view()
+                .flex_row()
+                .items_center()
+                .justify_between()
+                .child(text("取词翻译").text_size(px(20.0)))
+                .child(action("关闭取词浮窗", p, move || close.close())),
+        )
+        .child(
+            input()
+                .label("取词文字")
+                .test_id("captured-text")
+                .multiline(true)
+                .h(px(64.0))
+                .p_3()
+                .bg(move || p.card())
+                .value(move || query.get())
+                .on_change(move |value: &str| {
+                    changed.invalidate();
+                    query.set(value.chars().take(crate::capture::MAX_CHARS + 1).collect());
+                    changed.result.set(None);
+                })
+                .on_submit(move |_: &str| {
+                    submit.show_lookup(&query.get(), crate::capture::Origin::Manual)
+                }),
+        )
+        .child(action("查询本地词典", p, move || {
+            lookup.show_lookup(&query.get(), crate::capture::Origin::Manual)
+        }))
+        .child(scroll().flex_1().child(dynamic(move || {
+            let Some(result) = state.lookup.result.get() else {
+                return caption("编辑后点击查询，或点击联网翻译。", p);
+            };
+            let mut body = view().gap_3().child(caption(result.origin.label(), p));
+            if let Some(error) = result.local_error {
+                body = body.child(text(error));
+            } else if result.entries.is_empty() {
+                body = body.child(caption("本地词库未收录该词或整句，可主动使用联网翻译。", p));
+            }
+            for entry in result.entries {
+                let choose = state.clone();
+                let id = entry.id.clone();
+                let mut card = view()
+                    .p_3()
+                    .gap_2()
+                    .bg(move || p.card())
+                    .child(text(entry.headword.clone()).text_size(px(22.0)));
+                for sense in entry.senses.iter().take(3) {
+                    card = card.child(text(format!(
+                        "{} · {}",
+                        part_of_speech_label(&sense.part_of_speech),
+                        primary_definition(sense)
+                    )));
+                }
+                let source = state.backend.entry_source(&entry);
+                card = card.child(caption(
+                    &format!("{} · {}", source_name(&source), source.license),
+                    p,
+                ));
+                body = body.child(card.child(action(
+                    &format!("带入词典 · {}", entry.headword),
+                    p,
+                    move || choose.use_lookup_entry(&id),
+                )));
+            }
+            match result.translation {
+                Translation::Idle => {}
+                Translation::Loading => {
+                    body = body.child(text("正在翻译…"));
+                }
+                Translation::Ready(translated) => {
+                    body = body
+                        .child(caption(
+                            &format!("机器翻译 · {} · {}", translated.provider, translated.model),
+                            p,
+                        ))
+                        .child(text(translated.text).selectable(true));
+                }
+                Translation::Failed(error) => {
+                    body = body.child(text(error));
+                }
+            }
+            body.into_element()
+        })))
+        .child({
+            let chinese = model.clone();
+            let english = model.clone();
+            let translate = model.clone();
+            let settings = model.clone();
+            let result = model.lookup.result;
+            let session = model.session;
+            view()
+                .gap_2()
+                .child(
+                    text(move || {
+                        if result.get().is_none_or(|r| r.target == Target::Chinese) {
+                            "目标语言：简体中文"
+                        } else {
+                            "目标语言：英语"
+                        }
+                    })
+                    .text_size(px(11.0))
+                    .text_color(move || p.muted()),
+                )
+                .child(
+                    view()
+                        .flex_row()
+                        .gap_2()
+                        .child(action("译为中文", p, move || {
+                            chinese.change_translation_target(Target::Chinese)
+                        }))
+                        .child(action("译为英语", p, move || {
+                            english.change_translation_target(Target::English)
+                        })),
+                )
+                .child(action("联网翻译所选文字", p, move || {
+                    translate.translate_selection()
+                }))
+                .child(caption(
+                    "仅点击翻译时发送以上文字，不附带私人笔记或周围文档。",
+                    p,
+                ))
+                .child(when(
+                    move || session.get().is_none(),
+                    move || {
+                        let settings = settings.clone();
+                        action("设置翻译服务与登录", p, move || {
+                            settings.lookup_settings()
+                        })
+                    },
+                ))
+        })
+        .into_element()
 }
 
 fn header(model: Model) -> impl IntoElement {
@@ -1106,13 +1310,36 @@ fn settings_page(model: Model) -> AnyElement {
     #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
     {
         let enable = model.clone();
+        let disable = model.clone();
+        let automatic = model.clone();
+        let status = model.clone();
         content = content
+            .child(text("取词与划词翻译").text_size(px(23.0)))
+            .child(caption("快捷键读取其他应用中的选区；macOS 和 Windows 在没有选区时尝试读取鼠标下的词。自动划词仅在本次会话启用，不读取普通剪贴板、不自动联网。部分应用或受保护内容无法读取。", p))
+            .child(text(move || format!("快捷键：{} · 系统划词：{}", if status.lookup.shortcut.get() { "已启用" } else { "已停用" }, if status.lookup.automatic.get() { "已开启" } else { "已关闭" })))
             .child(action("启用 Ctrl+Alt+D 取词快捷键", p, move || {
                 enable.enable_shortcut()
             }))
             .child(action("停用取词快捷键", p, move || {
-                nsh_core::element::desktop::unregister_global_shortcut("ctrl+alt+d")
-            }));
+                disable.disable_shortcut()
+            }))
+            .child(action("开启／关闭系统划词", p, move || automatic.toggle_automatic_capture()));
+        #[cfg(target_os = "macos")]
+        {
+            let message = model.message;
+            content = content.child(caption("macOS 需要在系统设置 → 隐私与安全性 → 辅助功能中允许词间。授权后重新开启系统划词。", p))
+                .child(action("申请系统取词权限", p, move || {
+                    let granted = crate::capture::request_permission();
+                    message.set(if granted { "辅助功能权限已就绪。" } else { "请在系统设置中允许词间，然后重新启用取词。" }.into());
+                }));
+        }
+        #[cfg(target_os = "linux")]
+        {
+            content = content.child(caption(
+                "Linux 读取 X11 主选区；Wayland 请复制后使用剪贴板取词。",
+                p,
+            ));
+        }
     }
     content = content
         .child(cloud_settings(model.clone(), p))
@@ -1162,10 +1389,13 @@ fn reader_settings(model: Model, p: Palette) -> AnyElement {
     let word = model.reading_word;
     let lookup = model.clone();
     let clipboard = model.clone();
+    let selection = model.clone();
+    let selected = model.clone();
     view().pt_5().gap_3().border_t_1().border_color(move ||p.line())
         .child(text("阅读与语境摘录").text_size(px(23.0)))
-        .child(caption("粘贴自己的文本，输入要查的词；对应句子会进入笔记草稿，点击保存后收藏。文本留在本机会话中。",p))
-        .child(input().label("阅读文本").multiline(true).min_h(px(150.0)).p_3().bg(move ||p.paper()).value(move ||reading.get()).on_change(move |v:&str|reading.set(v.into())))
+        .child(caption("粘贴文本后划选单词或句子，即可打开取词浮窗；也可手动输入单词摘录语境。原文仅保留在本次会话中。",p))
+        .child(input().label("阅读文本").test_id("reading").multiline(true).min_h(px(150.0)).p_3().bg(move ||p.paper()).value(move ||reading.get()).on_change(move |v:&str|reading.set(v.into())).on_selection_change(move |range: &nsh_core::element::Selection| selection.reading_selection(range.start, range.end)))
+        .child(action("翻译阅读选区", p, move || selected.show_lookup(&selected.lookup.selected_reading.get(), crate::capture::Origin::Reading)))
         .child(input().label("阅读取词").placeholder("输入文本中的单词").p_3().bg(move ||p.paper()).value(move ||word.get()).on_change(move |v:&str|word.set(v.into())))
         .child(action("查词并摘录句子",p,move ||lookup.lookup_reading()))
         .child(action("读取剪贴板并查词",p,move ||clipboard.lookup_clipboard())).into_element()

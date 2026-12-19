@@ -23,6 +23,7 @@ pub(crate) struct Draft {
 
 #[derive(Clone)]
 pub(crate) struct Model {
+    pub lookup: crate::lookup::Lookup,
     pub backend: Rc<Backend>,
     pub server: Signal<String>,
     pub username: Signal<String>,
@@ -67,6 +68,7 @@ impl Model {
         let due = backend.due(now())?;
         let review_count = backend.collection()?.reviews.len();
         Ok(Self {
+            lookup: crate::lookup::Lookup::new(),
             backend: Rc::new(backend),
             server: signal(Storage::get_item("lexora.server").unwrap_or_default()),
             username: signal(String::new()),
@@ -695,40 +697,43 @@ impl Model {
 
 impl Model {
     pub fn lookup_clipboard(&self) {
+        let ticket = self.lookup.invalidate();
         let model = self.clone();
         spawn(async move {
             let value = nsh_core::element::clipboard_text().await;
-            let value = value.trim();
-            if value.is_empty() || value.chars().count() > 256 {
-                model
-                    .message
-                    .set("请先复制一个单词或短语（不超过 256 字符）。".into());
+            if model.lookup.epoch.get() != ticket {
                 return;
             }
-            model.search(value);
-            model.page.set(Page::Dictionary);
-            if let Some(hit) = model.hits.get().first() {
-                model.select(&hit.lexeme_id);
-            }
+            model.lookup.anchor.set(None);
+            model.show_lookup(&value, crate::capture::Origin::Clipboard);
         });
     }
     #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
     pub fn enable_shortcut(&self) {
         let model = self.clone();
-        let message = self.message;
+        let state = self.clone();
         let answer =
             nsh_core::element::desktop::register_global_shortcut("ctrl+alt+d", move || {
-                model.lookup_clipboard()
+                model.capture_shortcut()
             });
         spawn(async move {
-            message.set(
-                if answer.await {
-                    "已启用 Ctrl+Alt+D：复制单词后按快捷键查词。仅按键时读取剪贴板。"
+            let enabled = answer.await;
+            state.lookup.shortcut.set(enabled);
+            state.message.set(
+                if enabled {
+                    "已启用 Ctrl+Alt+D：读取当前选区；没有选区时尝试鼠标下的单词。"
                 } else {
                     "系统未允许快捷键，或已被其他应用占用；可使用按钮查词。"
                 }
                 .into(),
             );
         });
+    }
+    #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
+    pub fn disable_shortcut(&self) {
+        nsh_core::element::desktop::unregister_global_shortcut("ctrl+alt+d");
+        self.lookup.shortcut.set(false);
+        self.lookup.close();
+        self.message.set("已停用取词快捷键。".into());
     }
 }

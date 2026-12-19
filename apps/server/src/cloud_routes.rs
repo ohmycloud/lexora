@@ -117,6 +117,29 @@ pub(crate) fn routes(route: &mut Router, cloud: Arc<Cloud>) {
             }
         })
         .middleware(LimitBody::bytes(20 * 1024));
+    let translation = cloud.clone();
+    route
+        .post("/v1/ai/translate", move |request: Request| {
+            let cloud = translation.clone();
+            async move {
+                let account = match cloud.authenticate(request.bearer_token()).await {
+                    Ok(account) => account,
+                    Err(error) => return failure(error),
+                };
+                if let Err(error) = cloud.attempt(&format!("ai:{}", account.id)) {
+                    return failure(error);
+                }
+                let input = match decode::<crate::ai::Translate>(&request) {
+                    Ok(input) => input,
+                    Err(_) => return failure(CloudError::Invalid),
+                };
+                match crate::ai::translate(input).await {
+                    Ok(output) => success(output),
+                    Err(error) => failure(error),
+                }
+            }
+        })
+        .middleware(LimitBody::bytes(16 * 1024));
     let push = cloud.clone();
     route
         .post("/v1/sync/push", move |request: Request| {

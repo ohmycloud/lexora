@@ -8,6 +8,10 @@ async fn cloud_endpoints_never_accept_unauthenticated_personal_data() {
     let app = lexora_server::application().unwrap();
     app.get("/api/v1/account").await.assert_status(401);
     app.get("/api/v1/sync/pull").await.assert_status(401);
+    app.post("/api/v1/ai/translate")
+        .json(json!({"text":"Hello","target_language":"zh-CN"}))
+        .await
+        .assert_status(401);
     app.post("/api/v1/sync/push")
         .json(json!({"events":[]}))
         .await
@@ -29,6 +33,16 @@ async fn postgres_accounts_isolate_payloads_and_retries_are_idempotent() {
     alice.assert_status(200);
     let alice_json = alice.json();
     let alice_token = alice_json["token"].as_str().unwrap();
+    app.post("/api/v1/ai/translate")
+        .header("authorization", format!("Bearer {alice_token}"))
+        .json(json!({"text":"hello", "target_language":"zh-TW"}))
+        .await
+        .assert_status(422);
+    app.post("/api/v1/ai/translate")
+        .header("authorization", format!("Bearer {alice_token}"))
+        .json(json!({"text":"hello", "target_language":"zh-CN", "note":"private"}))
+        .await
+        .assert_status(422);
     let bob = app
         .post("/api/v1/auth/register")
         .json(json!({"username":format!("bob-{suffix}"),"password":"integration-test-passphrase"}))

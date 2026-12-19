@@ -1,8 +1,10 @@
 //! Lexora's pure Rust NSH interface, mounted by native hosts and the WebAssembly runner.
 
 mod backend;
+mod capture;
 mod cloud;
 mod files;
+mod lookup;
 mod model;
 mod ui;
 #[cfg(target_arch = "wasm32")]
