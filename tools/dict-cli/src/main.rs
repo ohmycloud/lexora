@@ -6,6 +6,7 @@ use anyhow::{Context, Result, bail};
 use lexora_dictionary::Dictionary;
 use lexora_storage::DictionaryStore;
 mod import;
+mod presentation;
 
 fn main() -> Result<()> {
     let args: Vec<String> = env::args().skip(1).collect();
@@ -55,6 +56,17 @@ fn main() -> Result<()> {
                 dictionary.source().name,
                 dictionary.source().version
             );
+        }
+        [command, database] if command == "audit-presentation" => {
+            let report = presentation::audit(Path::new(database))?;
+            println!("{}", serde_json::to_string_pretty(&report)?);
+            if report["wiki_heading_senses_after"].as_u64() != Some(0)
+                || report["unusable_display_senses"]
+                    .as_array()
+                    .is_some_and(|items| !items.is_empty())
+            {
+                bail!("dictionary has unresolved display defects; inspect the audit report");
+            }
         }
         [command, database] if command == "reindex" => {
             println!(
@@ -114,7 +126,7 @@ fn main() -> Result<()> {
             );
         }
         _ => bail!(
-            "usage: lexora-cli build <package.json> <dictionary.sqlite> | import-wiktionary <raw.jsonl[.gz]> <dictionary.sqlite> <version> | search <dictionary.sqlite> <query> | verify <database> | rollback <database> | export-package <database> <output.json> <count> | benchmark <database> | demo <query>"
+            "usage: lexora-cli build <package.json> <dictionary.sqlite> | import-wiktionary <raw.jsonl[.gz]> <dictionary.sqlite> <version> | search <dictionary.sqlite> <query> | verify <database> | audit-presentation <database> | rollback <database> | export-package <database> <output.json> <count> | benchmark <database> | demo <query>"
         ),
     }
     Ok(())

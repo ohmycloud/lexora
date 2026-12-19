@@ -22,7 +22,7 @@ FSRS 使用 `fsrs` 7.0.0（BSD-3-Clause）；依赖锁定见 Cargo.lock。发行
 
 项目源代码的对外许可尚待所有者确定，当前 Cargo workspace 设置 `publish = false`；不将数据的 CC BY-SA 许可扩展解释为源代码许可。
 
-检索字符归一化使用 [OpenCC 1.1.9 的 TSCharacters 表](https://github.com/BYVoid/OpenCC/tree/ver.1.1.9)（Apache-2.0）。原表、许可证、来源与哈希保存在 `data/opencc` 并纳入发行声明；仅对查询和检索索引做字符折叠，不改写原始释义，不宣称完整的短语繁简转换。
+检索字符归一化与默认简体显示使用 [OpenCC 1.1.9 的 TSCharacters 表](https://github.com/BYVoid/OpenCC/tree/ver.1.1.9)（Apache-2.0）。原表、许可证、来源与哈希保存在 `data/opencc` 并纳入发行声明；显示时转换字符并清理残留的维基翻译结构，不改写存储的原始释义、义项 ID 或收藏快照，不宣称完整的短语繁简转换。词条来源详情可展开原始义项与署名；设置默认显示中文来源说明，完整署名、改编说明、数据来源和许可入口仍保留在可展开详情内。
 
 ## Simple English 常用词补充
 

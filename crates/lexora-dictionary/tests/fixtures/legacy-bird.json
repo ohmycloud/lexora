@@ -1,0 +1,92 @@
+[
+  {
+    "id": "wikt:en:bird",
+    "headword": "bird",
+    "language": "en",
+    "ipa": "/bɜːd/ · /bɝd/ · [bɝɖ] · [bɜɪd] · /bɜd/",
+    "source_id": "zhwiktionary-en",
+    "senses": [
+      {
+        "id": "wikt:en:bird:ee63e4858ac7f9474bdb095b",
+        "part_of_speech": "noun",
+        "definition_en": "",
+        "definition_zh": "鳥",
+        "examples": [],
+        "usage": null
+      }
+    ],
+    "forms": [
+      "birds"
+    ],
+    "related": [],
+    "etymology": null,
+    "original_url": "https://zh.wiktionary.org/wiki/bird#英語",
+    "pronunciations": []
+  },
+  {
+    "id": "wikt:en:bird-catcher",
+    "headword": "bird-catcher",
+    "language": "en",
+    "ipa": "",
+    "source_id": "zhwiktionary-en",
+    "senses": [
+      {
+        "id": "wikt:en:bird-catcher:aa26a1882f72aee19f8f73f4",
+        "part_of_speech": "unknown",
+        "definition_en": "",
+        "definition_zh": "bird-catcher\n====翻译====\n翻譯\n* 漢語：捕禽人",
+        "examples": [],
+        "usage": null
+      }
+    ],
+    "forms": [],
+    "related": [],
+    "etymology": null,
+    "original_url": "https://zh.wiktionary.org/wiki/bird-catcher#英語",
+    "pronunciations": []
+  },
+  {
+    "id": "wikt:en:bird-like",
+    "headword": "bird-like",
+    "language": "en",
+    "ipa": "",
+    "source_id": "zhwiktionary-en",
+    "senses": [
+      {
+        "id": "wikt:en:bird-like:e172440a69014442dfac97d2",
+        "part_of_speech": "unknown",
+        "definition_en": "",
+        "definition_zh": "bird-like\n====翻译====\n翻譯\n* 简体中文：似鸟\n* 正體中文：似鳥",
+        "examples": [],
+        "usage": null
+      }
+    ],
+    "forms": [],
+    "related": [],
+    "etymology": null,
+    "original_url": "https://zh.wiktionary.org/wiki/bird-like#英語",
+    "pronunciations": []
+  },
+  {
+    "id": "wikt:en:bird-lime",
+    "headword": "bird-lime",
+    "language": "en",
+    "ipa": "",
+    "source_id": "zhwiktionary-en",
+    "senses": [
+      {
+        "id": "wikt:en:bird-lime:b309e38b624aca928d05ae62",
+        "part_of_speech": "unknown",
+        "definition_en": "",
+        "definition_zh": "bird-lime\n====翻译====\n翻譯\n* 简体中文：胶黐\n* 正體中文：膠黐",
+        "examples": [],
+        "usage": null
+      }
+    ],
+    "forms": [],
+    "related": [],
+    "etymology": null,
+    "original_url": "https://zh.wiktionary.org/wiki/bird-lime#英語",
+    "pronunciations": []
+  }
+]

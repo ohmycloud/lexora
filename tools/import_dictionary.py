@@ -16,3 +16,5 @@ subprocess.run([cli,'import-wiktionary',source,root/'.local/dictionary.sqlite',m
 subprocess.run([sys.executable,root/'tools/supplement_common.py'],cwd=root,check=True)
 subprocess.run([cli,'supplement',root/'.local/dictionary.sqlite',root/'data/supplement.json'],cwd=root,check=True)
 subprocess.run([cli,'verify',root/'.local/dictionary.sqlite'],cwd=root,check=True)
+with (root/'.local/dictionary.presentation.json').open('w',encoding='utf-8') as report:
+    subprocess.run([cli,'audit-presentation',root/'.local/dictionary.sqlite'],cwd=root,stdout=report,check=True)

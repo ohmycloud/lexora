@@ -6,6 +6,9 @@ use lexora_domain::{DictionaryPackage, DictionarySource, Lexeme, MatchKind, Sear
 use thiserror::Error;
 use unicode_normalization::UnicodeNormalization;
 
+mod presentation;
+pub use presentation::{definition_for_display, part_of_speech_label, simplify_chinese};
+
 /// An invalid import is rejected before it can replace an installed dictionary.
 #[derive(Debug, Error)]
 pub enum PackageError {
@@ -32,20 +35,7 @@ pub fn normalize(query: &str) -> String {
 /// Uses OpenCC 1.1.9's Apache-2.0 character table; this is not phrase translation.
 #[must_use]
 pub fn normalize_translation(query: &str) -> String {
-    static CHARACTERS: std::sync::OnceLock<HashMap<char, char>> = std::sync::OnceLock::new();
-    let characters = CHARACTERS.get_or_init(|| {
-        include_str!("../../../data/opencc/TSCharacters.txt")
-            .lines()
-            .filter_map(|line| {
-                let (from, to) = line.split_once('\t')?;
-                Some((from.chars().next()?, to.chars().next()?))
-            })
-            .collect()
-    });
-    normalize(query)
-        .chars()
-        .map(|c| characters.get(&c).copied().unwrap_or(c))
-        .collect()
+    simplify_chinese(&normalize(query))
 }
 
 /// Checks provenance before a package or stream can be installed.

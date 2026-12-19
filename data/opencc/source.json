@@ -2,7 +2,7 @@
   "project": "OpenCC",
   "version": "1.1.9",
   "license": "Apache-2.0",
-  "use": "Character folding for search only; select the first simplified candidate. Original dictionary text is unchanged. No phrase conversion.",
+  "use": "Character folding for search and simplified Chinese display; select the first simplified candidate. Stored source text and meaning IDs are unchanged. No phrase conversion.",
   "files": {
     "TSCharacters.txt": {
       "url": "https://raw.githubusercontent.com/BYVoid/OpenCC/ver.1.1.9/data/dictionary/TSCharacters.txt",

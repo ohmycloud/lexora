@@ -612,7 +612,7 @@ impl Model {
             self.message.set("请先填写要发送的语境。".into());
             return;
         }
-        let body = serde_json::json!({"word":entry.headword,"definition":format!("{} {}",sense.definition_zh,sense.definition_en),"context":draft.sentence});
+        let body = serde_json::json!({"word":entry.headword,"definition":format!("{} {}",lexora_dictionary::definition_for_display(&sense.definition_zh),lexora_dictionary::definition_for_display(&sense.definition_en)),"context":draft.sentence});
         self.busy.set(true);
         let model = self.clone();
         model.ai.set(String::new());

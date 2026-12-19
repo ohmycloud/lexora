@@ -1,7 +1,8 @@
 //! Paper, ink and forest: an adaptive reading interface built from NSH primitives.
 
 use crate::model::{Model, Page};
-use lexora_domain::{Lexeme, MatchKind, Sense};
+use lexora_dictionary::{definition_for_display, part_of_speech_label, simplify_chinese};
+use lexora_domain::{DictionarySource, Lexeme, MatchKind, Sense};
 use lexora_learning::Rating;
 use nsh_core::{element::input, prelude::*};
 
@@ -66,12 +67,135 @@ fn caption(label: &str, p: Palette) -> AnyElement {
         .into_element()
 }
 
-fn primary_definition(sense: &Sense) -> &str {
+fn primary_definition(sense: &Sense) -> String {
     if sense.definition_zh.is_empty() {
-        &sense.definition_en
+        definition_for_display(&sense.definition_en)
     } else {
-        &sense.definition_zh
+        definition_for_display(&sense.definition_zh)
     }
+}
+
+fn source_name(source: &DictionarySource) -> String {
+    if source.id == "simplewiktionary-en" {
+        "简单英语维基词典 · 英语释义".to_owned()
+    } else {
+        simplify_chinese(&source.name)
+    }
+}
+
+fn source_credit(source: &DictionarySource) -> &str {
+    match source.id.as_str() {
+        "zhwiktionary-en" => {
+            "内容由中文维基词典贡献者编写，经 Tatu Ylonen 的 Wiktextract 工具与 Kaikki.org 提取。词间筛选英语条目，排除独立引用的例句和未核验录音，合并词头并生成义项标识。显示时清理残留页面标记、合并重复翻译并转换为简体；改编内容仍按 CC BY-SA 4.0 许可提供。每个词条保留原始页面与作者历史入口。"
+        }
+        "simplewiktionary-en" => {
+            "内容由简单英语维基词典贡献者编写，经 Tatu Ylonen 的 Wiktextract 工具与 Kaikki.org 提取。词间选取缺少的 37 个常用词，合并词性并生成义项标识，不收录例句和录音。改编内容仍按 CC BY-SA 4.0 许可提供。每个词条保留原始页面与作者历史入口。"
+        }
+        _ => "原始署名、来源与许可见来源详情。",
+    }
+}
+
+fn source_details(source: DictionarySource, p: Palette, original: Option<Lexeme>) -> AnyElement {
+    let expanded = signal(false);
+    let label = format!("查看来源详情 · {}", source_name(&source));
+    view()
+        .gap_3()
+        .child(caption(match source.id.as_str() {
+            "zhwiktionary-en" => "词条来自中文维基词典社区，按知识共享署名—相同方式共享 4.0 协议提供。释义以简体显示，原文、作者署名与处理说明见来源详情。",
+            "simplewiktionary-en" => "补充释义来自简单英语维基词典社区，按知识共享署名—相同方式共享 4.0 协议提供。原文、作者署名与处理说明见来源详情。",
+            _ => "原始署名、来源与许可见来源详情。",
+        }, p))
+        .child(action(&label, p, move || expanded.set(!expanded.get())))
+        .child(when(
+            move || expanded.get(),
+            move || {
+                let mut details = view()
+                    .gap_3()
+                    .child(caption(source_credit(&source), p))
+                    .child(caption("来源原文与署名", p))
+                    .child(caption(&source.name, p))
+                    .child(caption(&source.attribution, p));
+                if let Some(entry) = &original {
+                    details = details.child(caption("原始义项文本", p));
+                    for sense in &entry.senses {
+                        details = details
+                            .child(caption(&sense.part_of_speech, p))
+                            .child(caption(&sense.definition_zh, p))
+                            .child(caption(&sense.definition_en, p));
+                    }
+                }
+                for (label, url) in [
+                    ("打开数据来源", &source.url),
+                    ("查看许可全文", &source.license_url),
+                ] {
+                    if !url.is_empty() {
+                        let url = url.clone();
+                        details = details.child(action(label, p, move || {
+                            let url = url.clone();
+                            spawn(async move {
+                                open_url(url).await;
+                            });
+                        }));
+                    }
+                }
+                details
+            },
+        ))
+        .into_element()
+}
+
+fn navigation(model: Model, target: Page) -> AnyElement {
+    let p = Palette(model.night);
+    let current = model.page;
+    let saved = model.saved;
+    let label = match target {
+        Page::Dictionary => "词典",
+        Page::Wordbook => "生词本",
+        Page::Review => "复习",
+        Page::Settings => "设置",
+    };
+    view()
+        .role(AccessibilityRole::Button)
+        .label(label)
+        .px_4()
+        .py_3()
+        .rounded_lg()
+        .cursor_pointer()
+        .bg(move || {
+            if current.get() == target {
+                p.green()
+            } else {
+                p.sage()
+            }
+        })
+        .text_color(move || {
+            if current.get() == target {
+                p.paper()
+            } else {
+                p.green()
+            }
+        })
+        .hover(|s| s.opacity(0.85))
+        .active(|s| s.opacity(0.65))
+        .focus_visible(move |s| s.border_2().border_color(p.green()))
+        .on_press(move || {
+            if target == Page::Review {
+                model.refresh_learning();
+            }
+            model.page.set(target);
+            model.mobile_detail.set(false);
+        })
+        .child(
+            text(move || {
+                if target == Page::Wordbook {
+                    format!("生词本 {}", saved.get().len())
+                } else {
+                    label.to_owned()
+                }
+            })
+            .text_size(px(13.0)),
+        )
+        .into_element()
 }
 
 fn catalog_name(model: &Model) -> String {
@@ -105,16 +229,18 @@ pub(crate) fn shell(model: Model) -> impl IntoElement {
     let layout = model.clone();
     let message = model.message;
     let page = model.page;
-    let mobile_detail = model.mobile_detail;
-    let review_nav = model.clone();
-    let settings_nav = model.clone();
+    let search = model.clone();
+    let mobile_nav = model.clone();
     view()
         .flex_1()
         .p_safe_area()
         .bg(move || p.paper())
         .text_color(move || p.ink())
         .child(header(model.clone()))
-        .child(search_bar(model.clone()))
+        .child(when(
+            move || matches!(page.get(), Page::Dictionary | Page::Wordbook),
+            move || search_bar(search.clone()),
+        ))
         .child(dynamic(move || {
             if layout.page.get() == Page::Review {
                 return review_page(layout.clone());
@@ -160,7 +286,6 @@ pub(crate) fn shell(model: Model) -> impl IntoElement {
         .child(when(
             move || window().width < px(720.0),
             move || {
-                let review_nav = review_nav.clone();
                 view()
                     .flex_row()
                     .gap_1()
@@ -168,23 +293,19 @@ pub(crate) fn shell(model: Model) -> impl IntoElement {
                     .py_3()
                     .border_t_1()
                     .border_color(move || p.line())
-                    .child(view().flex_1().child(action("词典", p, move || {
-                        page.set(Page::Dictionary);
-                        mobile_detail.set(false);
-                    })))
-                    .child(view().flex_1().child(action("生词本", p, move || {
-                        page.set(Page::Wordbook);
-                        mobile_detail.set(false);
-                    })))
-                    .child(view().flex_1().child(action("复习", p, move || {
-                        review_nav.refresh_learning();
-                        page.set(Page::Review);
-                        mobile_detail.set(false);
-                    })))
-                    .child(view().flex_1().child(action("设置", p, move || {
-                        settings_nav.page.set(Page::Settings);
-                        mobile_detail.set(false);
-                    })))
+                    .children(
+                        [
+                            Page::Dictionary,
+                            Page::Wordbook,
+                            Page::Review,
+                            Page::Settings,
+                        ]
+                        .map(|target| {
+                            view()
+                                .flex_1()
+                                .child(navigation(mobile_nav.clone(), target))
+                        }),
+                    )
             },
         ))
         .child(
@@ -210,11 +331,7 @@ pub(crate) fn shell(model: Model) -> impl IntoElement {
 
 fn header(model: Model) -> impl IntoElement {
     let p = Palette(model.night);
-    let page = model.page;
-    let saved = model.saved;
-    let mobile = model.mobile_detail;
     let toggle = model.clone();
-    let review_nav = model.clone();
     view()
         .flex_row()
         .items_center()
@@ -248,48 +365,15 @@ fn header(model: Model) -> impl IntoElement {
         .child(when(
             move || window().width >= px(720.0),
             move || {
-                view()
-                    .flex_row()
-                    .items_center()
-                    .gap_3()
-                    .child(action("词典", p, move || {
-                        page.set(Page::Dictionary);
-                        mobile.set(false);
-                    }))
-                    .child(
-                        view()
-                            .role(AccessibilityRole::Button)
-                            .label("生词本")
-                            .cursor_pointer()
-                            .px_3()
-                            .py_3()
-                            .on_press(move || {
-                                page.set(Page::Wordbook);
-                                mobile.set(false);
-                            })
-                            .child(
-                                text(move || format!("生词本 {}", saved.get().len()))
-                                    .text_size(px(13.0)),
-                            ),
-                    )
-            },
-        ))
-        .child(when(
-            move || window().width >= px(720.0),
-            move || {
-                let review_nav = review_nav.clone();
-                view()
-                    .flex_row()
-                    .gap_2()
-                    .child(action("复习", p, move || {
-                        review_nav.refresh_learning();
-                        page.set(Page::Review);
-                        mobile.set(false);
-                    }))
-                    .child(action("设置", p, move || {
-                        page.set(Page::Settings);
-                        mobile.set(false);
-                    }))
+                view().flex_row().items_center().gap_3().children(
+                    [
+                        Page::Dictionary,
+                        Page::Wordbook,
+                        Page::Review,
+                        Page::Settings,
+                    ]
+                    .map(|target| navigation(model.clone(), target)),
+                )
             },
         ))
         .child(
@@ -381,7 +465,7 @@ fn results(model: Model) -> impl IntoElement {
                         if let Some(sense) = sense {
                             if !query.is_empty()
                                 && !lexora_dictionary::normalize(&entry.headword).contains(&query)
-                                && !lexora_dictionary::normalize_translation(primary_definition(
+                                && !lexora_dictionary::normalize_translation(&primary_definition(
                                     sense,
                                 ))
                                 .contains(&lexora_dictionary::normalize_translation(&query))
@@ -393,7 +477,7 @@ fn results(model: Model) -> impl IntoElement {
                             let sense_id = word.sense_id.clone();
                             rows.push(result_row(
                                 &entry.headword,
-                                primary_definition(sense),
+                                &primary_definition(sense),
                                 "已收藏义项",
                                 p,
                                 move || {
@@ -474,7 +558,7 @@ fn result_row(
                 .text_size(px(22.0)),
         )
         .child(
-            text(meaning.to_owned())
+            text(definition_for_display(meaning))
                 .text_size(px(12.0))
                 .text_color(move || p.muted()),
         )
@@ -498,7 +582,7 @@ fn detail(model: Model, inline_editor: bool) -> AnyElement {
             view()
                 .p(if mobile { px(24.0) } else { px(44.0) })
                 .gap_6()
-                .child(caption("THE DICTIONARY / 词与世界", p))
+                .child(caption("词与世界", p))
                 .child(
                     view()
                         .gap_3()
@@ -549,9 +633,9 @@ fn detail(model: Model, inline_editor: bool) -> AnyElement {
                         .pt_5()
                         .border_t_1()
                         .border_color(move || p.line())
-                        .child(caption("ETYMOLOGY / 词源", p))
+                        .child(caption("词源", p))
                         .child(
-                            text(origin.clone())
+                            text(simplify_chinese(origin))
                                 .text_size(px(14.0))
                                 .text_color(move || p.muted()),
                         )
@@ -566,12 +650,16 @@ fn detail(model: Model, inline_editor: bool) -> AnyElement {
                         .child(caption(
                             &format!(
                                 "来源：{} · {}",
-                                model.backend.entry_source(&entry).name,
+                                source_name(&model.backend.entry_source(&entry)),
                                 model.backend.entry_source(&entry).license
                             ),
                             p,
                         ))
-                        .child(caption(&model.backend.entry_source(&entry).attribution, p))
+                        .child(source_details(
+                            model.backend.entry_source(&entry),
+                            p,
+                            Some(entry.clone()),
+                        ))
                         .child((!entry.original_url.is_empty()).then(|| {
                             let url = entry.original_url.clone();
                             action("原始词条与作者历史", p, move || {
@@ -613,7 +701,7 @@ fn sense_block(model: Model, sense: &Sense, index: usize) -> AnyElement {
                         .text_color(move || p.green()),
                 )
                 .child(
-                    text(sense.part_of_speech.clone())
+                    text(part_of_speech_label(&sense.part_of_speech))
                         .text_size(px(13.0))
                         .text_color(move || p.muted()),
                 )
@@ -647,12 +735,12 @@ fn sense_block(model: Model, sense: &Sense, index: usize) -> AnyElement {
                 ),
         )
         .child(
-            text(sense.definition_zh.clone())
+            text(definition_for_display(&sense.definition_zh))
                 .text_size(px(19.0))
                 .text_color(move || p.ink()),
         )
         .child(
-            text(sense.definition_en.clone())
+            text(definition_for_display(&sense.definition_en))
                 .text_size(px(15.0))
                 .text_color(move || p.muted()),
         )
@@ -662,20 +750,20 @@ fn sense_block(model: Model, sense: &Sense, index: usize) -> AnyElement {
                 .gap_3()
                 .rounded_lg()
                 .bg(move || p.paper())
-                .child(caption("IN CONTEXT / 在语境中", p))
+                .child(caption("在语境中", p))
                 .child(
                     text(example.en.clone())
                         .font_family("Georgia")
                         .text_size(px(19.0)),
                 )
                 .child(
-                    text(example.zh.clone())
+                    text(simplify_chinese(&example.zh))
                         .text_size(px(13.0))
                         .text_color(move || p.muted()),
                 )
         }))
         .child(sense.usage.as_ref().map(|usage| {
-            text(usage.clone())
+            text(simplify_chinese(usage))
                 .text_size(px(13.0))
                 .text_color(move || p.muted())
         }))
@@ -692,7 +780,7 @@ fn related(model: Model, entry: &Lexeme) -> AnyElement {
     view()
         .gap_3()
         .pt_4()
-        .child(caption("KEEP EXPLORING / 词语之间", p))
+        .child(caption("词语之间", p))
         .child(
             view()
                 .flex_row()
@@ -732,14 +820,14 @@ fn editor(model: Model) -> AnyElement {
         .p_5()
         .gap_4()
         .bg(move || p.paper())
-        .child(caption("YOUR WORDS / 我的语境", p))
+        .child(caption("我的语境", p))
         .child(
             text(move || {
                 title_model
                     .selected
                     .get()
                     .and_then(|e| e.senses.into_iter().find(|s| s.id == sense.get()))
-                    .map(|s| format!("{} · {}", s.part_of_speech, primary_definition(&s)))
+                    .map(|s| format!("{} · {}", part_of_speech_label(&s.part_of_speech), primary_definition(&s)))
                     .unwrap_or_default()
             })
             .text_size(px(15.0))
@@ -835,7 +923,7 @@ fn review_page(model: Model) -> AnyElement {
                 .p_6()
                 .gap_5()
                 .max_w(px(850.0))
-                .child(caption("WORDS TO KEEP / 语境复习", p))
+                .child(caption("语境复习", p))
                 .child(text("让词语再次相遇").text_size(px(30.0)))
                 .child(
                     text(format!(
@@ -910,9 +998,9 @@ fn review_page(model: Model) -> AnyElement {
             }
             if let Some(sense) = sense {
                 body = body
-                    .child(caption(&sense.part_of_speech, p))
-                    .child(text(sense.definition_zh).text_size(px(22.0)))
-                    .child(text(sense.definition_en).text_size(px(16.0)));
+                    .child(caption(part_of_speech_label(&sense.part_of_speech), p))
+                    .child(text(definition_for_display(&sense.definition_zh)).text_size(px(22.0)))
+                    .child(text(definition_for_display(&sense.definition_en)).text_size(px(16.0)));
             }
             let mut buttons = view().flex_row().flex_wrap().gap_3();
             for (label, rating) in [
@@ -942,11 +1030,11 @@ fn settings_page(model: Model) -> AnyElement {
     let state = model.clone();
     let source = model.backend.source();
     let mut content=view().p_6().gap_5().max_w(px(900.0))
-        .child(caption("YOUR LIBRARY / 词库与数据",p))
+        .child(caption("词库与数据",p))
         .child(text("把词语留在自己手中").text_size(px(29.0)))
         .child(text(format!("{} · {} 词",catalog_name(&model),model.backend.count())).text_size(px(20.0)))
         .child(caption(&format!("版本 {} · {}",source.version,source.license),p))
-        .child(text(source.attribution).text_size(px(13.0)).text_color(move ||p.muted()))
+        .child(source_details(source.clone(), p, None))
         .child(text("备份包含收藏、语境、私人笔记、原词条快照、复习计划及评分日志。恢复会合并记录并保留较新的本机笔记。"))
         .child(action("导出完整备份",p,move ||export.export_backup()))
         .child(action("选择备份文件",p,move ||choose.choose_backup()))
@@ -964,11 +1052,13 @@ fn settings_page(model: Model) -> AnyElement {
             .child(caption(
                 &format!(
                     "补充来源：{} · {} · {}",
-                    source.name, source.version, source.license
+                    source_name(&source),
+                    source.version,
+                    source.license
                 ),
                 p,
             ))
-            .child(caption(&source.attribution, p));
+            .child(source_details(source, p, None));
     }
     #[cfg(not(target_arch = "wasm32"))]
     {
