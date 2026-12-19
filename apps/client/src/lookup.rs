@@ -293,7 +293,7 @@ impl Model {
 
     pub fn use_lookup_entry(&self, id: &str) {
         let captured = self.lookup.result.get();
-        self.search(&self.lookup.query.get());
+        self.search(capture::dictionary_query(&self.lookup.query.get()));
         self.select(id);
         if let Some(captured) = captured {
             self.edit(|draft| {

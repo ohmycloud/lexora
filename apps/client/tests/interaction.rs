@@ -61,6 +61,10 @@ fn explicit_clipboard_lookup_opens_a_separate_panel_and_preserves_notes() {
     app.press("label:带入词典 · run").unwrap();
     app.wait_for("id:note").unwrap();
     assert_eq!(
+        app.screen().input_text("id:search").unwrap(),
+        Some("running")
+    );
+    assert_eq!(
         app.screen().input_text("id:note").unwrap(),
         Some("未保存的私人笔记")
     );
