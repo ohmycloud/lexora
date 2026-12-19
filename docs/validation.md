@@ -11,7 +11,7 @@
 | `cargo test --workspace --locked` | 44 项通过；2 项需要 PostgreSQL 的测试默认忽略，已另行运行 |
 | `cargo test -p lexora-server --test cloud -- --include-ignored` | 独立 PostgreSQL 上 3 项通过 |
 | `cargo doc --workspace --no-deps --locked` | 通过 |
-| Web WASM / macOS / iOS Simulator 打包 | 本机构建通过；iOS 模拟器安装并启动成功 |
+| Web WASM / macOS / iOS Simulator 打包 | 本机 build 4 构建、归档与校验通过；iOS 仅历史 build 2 完成安装与启动验证 |
 | 完整 SQLite 校验、词形 / 中文 / 简繁检索 | 通过；86,243 词头、125,458 个去重义项 |
 | 常用词覆盖样本 | 100 个样本全部可检索；不代表所有日常词汇完整覆盖 |
 
@@ -29,6 +29,11 @@
 - 跨应用捕获使用 macOS 辅助功能、Windows UI Automation 或 Linux X11 主选区；系统自动划词默认关闭。尚未授予辅助功能权限时，不将系统跨应用捕获列为实测通过；Windows、Linux 和移动端仍需各自设备验证。真实付费翻译服务的语言质量未验收。
 - macOS 实际设置页确认系统划词默认关闭，尝试开启时显示辅助功能授权提示，未请求或代为授予系统权限。Web 浏览器实际在阅读文本中选中 `running`，自动打开本地 `run` 浮窗；点击带入词典后原文与「阅读器划词」来源进入未保存草稿，未写入个人收藏。未登录时主动翻译给出设置提示。顶部提供直接打开浮窗的「取词」按钮，翻译进度与译文优先显示。
 - CI 首轮定位并修复 Windows 依赖缺少 `Win32_UI_WindowsAndMessaging` 特性；Ubuntu 软件安装改为仅更新官方 Ubuntu 源，避免预装的微软软件源 403 阻断编译，保留正常签名校验。
+- Intel macOS CI 发现辅助功能 Swift 桥的 `@rpath/libswiftCore.dylib` 无法加载，补充标准系统 Swift 目录作为最终二进制与测试的运行时路径；NSH macOS 打包显式继承同一路径。
+- 最终应用源码 `08b1b02` 的 [Rust checks](https://github.com/ohmycloud/lexora/actions/runs/50501765216) 四项任务全部通过：Intel macOS、Windows、Linux 的格式、严格 Clippy、44 项测试及文档，以及 WASM 编译。此轮为源码检查，不是六端发行包或外部应用捕获的实际设备验收。
+- 最终 Web 包实际接受离线更新后，通过顶部「取词」输入 `running.`，本地找到 `run`；点击联网翻译显示登录配置提示，带入词典后搜索框为 `running`，原始语境保留 `running.`。本次仅使用无收藏的独立 localhost 测试环境，未保存测试草稿；离线缓存版本为 `8c14f8e205021505`，47 个资源。
+- 本轮 macOS 开发构建实际打开独立「词间 · 取词翻译」浮窗，查询 `running.`、显示本地释义和未登录提示，并将原文带入词典，既有私人笔记保留。最终 `08b1b02` 安装包重新启动后导航、查词、86,243 词库与既有语境和双行笔记均正常；界面自动化未重新选中最终包的非激活浮窗，不将其再次视觉验收记为通过。
+- macOS ARM、Web、iOS ARM 模拟器均已从 `08b1b02` 打包 build 4。四个交付归档完成 CRC、SHA-256 与构建元数据核对，macOS 归档解压后严格签名校验通过，二进制含 `/usr/lib/swift` 运行时路径。iOS 本轮仅构建，NSH 运行程序构建报告 2 条警告；未追加模拟器视觉或真机验收。见 [本机 build 4 交付记录](reports/local-delivery-build4.json)。
 
 ## Build 3 内容与界面回归
 
@@ -78,7 +83,7 @@ Build 2 修复原生备份恢复的跨版本快照合并：同一词头的新义
 
 ## 跨平台 CI 与运行边界
 
-以下六端云端记录是历史 Build 2，不代表本轮 Build 3 的云端发行包。Build 3 的 37 项本机测试、8 项界面回归与本机预览见上文。
+以下六端云端记录是历史 Build 2，不代表本轮 Build 4 的云端发行包。本轮取词功能的检查、实际验证与本机预览见上文。
 
 Build 2 的 [Rust checks](https://github.com/ohmycloud/lexora/actions/runs/50463338921) 已全部通过：macOS、Windows、Linux 的格式、严格 Clippy、33 项测试和文档检查，以及 WASM 编译。
 

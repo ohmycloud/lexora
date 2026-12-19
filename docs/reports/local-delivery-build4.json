@@ -1,0 +1,66 @@
+{
+  "source_commit": "08b1b0252ca0a7427056822344fe5c64a4c5f3c5",
+  "version": "0.1.0",
+  "build": 4,
+  "artifacts": [
+    {
+      "file": "lexora-0.1.0-ios-simulator-arm64-preview.zip",
+      "bytes": 14050770,
+      "sha256": "e022fe92eb02f1000e5fc6e93122518a6aee2ec49fb77c078f4b6837be569915"
+    },
+    {
+      "file": "lexora-0.1.0-macos-arm64-preview.zip",
+      "bytes": 12340593,
+      "sha256": "cc632ded9ae01b842268ee3b7d2a8c813789cdcd1b02cc441ca3924df83c81a1"
+    },
+    {
+      "file": "lexora-0.1.0-web-preview.zip",
+      "bytes": 12476713,
+      "sha256": "b7bac99084cb5790d0386385e78e9b71eba11a8e29ea7d20c6c1d25c451853ba"
+    },
+    {
+      "file": "lexora-dictionary-20261201-multi.zip",
+      "bytes": 54318132,
+      "sha256": "887284415e2fa47f56b625f3b7c15158a19a61663110ff1932002ac1f68d7de7"
+    }
+  ],
+  "validation": {
+    "workspace_tests_passed": 44,
+    "additional_postgres_tests_passed": 2,
+    "headless_ui_tests_included": 11,
+    "clippy": "passed with -D warnings",
+    "documentation": "passed",
+    "ci": {
+      "url": "https://github.com/ohmycloud/lexora/actions/runs/50501765216",
+      "source_commit": "08b1b0252ca0a7427056822344fe5c64a4c5f3c5",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "name": "wasm",
+          "conclusion": "success"
+        },
+        {
+          "name": "native (macos-15-intel)",
+          "conclusion": "success"
+        },
+        {
+          "name": "native (ubuntu-24.04)",
+          "conclusion": "success"
+        },
+        {
+          "name": "native (windows-latest)",
+          "conclusion": "success"
+        }
+      ]
+    },
+    "archives": "CRC, SHA-256 and build metadata verified",
+    "macos_signature": "strict verification passed after archive extraction",
+    "macos_swift_rpath": "/usr/lib/swift",
+    "web_cache_version": "8c14f8e205021505",
+    "web_precache_resources": 47,
+    "ios_simulator": "build 4 package only; no build 4 visual or device validation",
+    "system_capture": "not exercised against external apps; accessibility permission not granted",
+    "translation_provider": "local mock contract tests; live paid provider quality not evaluated",
+    "macos_final_package": "startup, navigation, local lookup and previous notes verified; final non-activating popup was not reselected by UI automation"
+  }
+}

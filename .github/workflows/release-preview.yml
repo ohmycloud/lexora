@@ -33,6 +33,11 @@ jobs:
         run: sudo apt-get update -o Dir::Etc::sourcelist=sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=- && sudo apt-get install -y libgtk-4-dev libssl-dev pkg-config
       - run: cargo test --workspace --locked
       - run: nsh package apps/client --target ${{ matrix.target }} --out dist/${{ matrix.target }}
+        if: matrix.target != 'macos'
+      - run: nsh package apps/client --target macos --out dist/macos
+        if: matrix.target == 'macos'
+        env:
+          RUSTFLAGS: -C link-arg=-Wl,-rpath,/usr/lib/swift
       - run: python3 tools/third_party.py
         if: runner.os != 'Windows'
       - run: python tools/third_party.py

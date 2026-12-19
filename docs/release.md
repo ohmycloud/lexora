@@ -1,6 +1,6 @@
 # 发行准备
 
-当前版本为 0.1.0 工程预览，构建号 3，应用 ID `app.lexora.dictionary`。开发仓库为 [ohmycloud/lexora](https://github.com/ohmycloud/lexora)。2026-12-19 用户决定暂不发布；当前交付止于可复现开发预览，不创建正式 Release、不提交商店，也不部署公开服务。
+当前版本为 0.1.0 工程预览，构建号 4，应用 ID `app.lexora.dictionary`。开发仓库为 [ohmycloud/lexora](https://github.com/ohmycloud/lexora)。2026-12-19 用户决定暂不发布；当前交付止于可复现开发预览，不创建正式 Release、不提交商店，也不部署公开服务。
 
 ## 可交付产物
 
@@ -16,16 +16,16 @@
 
 | 文件 | 大小 | 用途 |
 | --- | --- | --- |
-| `lexora-0.1.0-macos-arm64-preview.zip` | 11.6 MiB | Apple Silicon macOS 应用与许可清单 |
-| `lexora-0.1.0-web-preview.zip` | 11.7 MiB | 可本地托管的离线 Web 静态站点与许可清单 |
-| `lexora-0.1.0-ios-simulator-arm64-preview.zip` | 13.2 MiB | Apple Silicon iOS 模拟器应用与许可清单 |
+| `lexora-0.1.0-macos-arm64-preview.zip` | 11.8 MiB | Apple Silicon macOS 应用与许可清单 |
+| `lexora-0.1.0-web-preview.zip` | 11.9 MiB | 可本地托管的离线 Web 静态站点与许可清单 |
+| `lexora-0.1.0-ios-simulator-arm64-preview.zip` | 13.4 MiB | Apple Silicon iOS 模拟器应用与许可清单 |
 | `lexora-dictionary-20261201-multi.zip` | 51.8 MiB | 86,243 词 / 125,458 义项的 SQLite 完整词库、来源与质量报告 |
 
-`manifest.json` 记录构建号、应用源码提交与包大小，`SHA256SUMS` 记录四个归档的 SHA-256；归档完整性、校验值和来源文件已检查。三个本机应用包均为 build 3，源码为 `5ed4e17`，含词库显示清理、简体呈现、导航和设置页修复；词库包内容不变。macOS 归档解压后经 `codesign --verify --deep --strict` 验证通过。本轮完整大小与哈希另存于 [本机 build 3 交付记录](reports/local-delivery-build3.json)。
+`manifest.json` 记录构建号、应用源码提交与包大小，`SHA256SUMS` 记录四个归档的 SHA-256；归档完整性、校验值和来源文件已检查。三个本机应用包均为 build 4，应用源码为 `08b1b02`，新增取词快捷键、自动系统划词、阅读区划词、独立浮窗和主动中英翻译；保留 build 3 的词库显示与界面修复，词库包内容不变。跨应用取词需系统授权，整句翻译需登录配置 Provider 的服务器。macOS 归档解压后经 `codesign --verify --deep --strict` 验证通过。本轮完整大小与哈希另存于 [本机 build 4 交付记录](reports/local-delivery-build4.json)。
 
 ## 六端 CI 预览下载
 
-以下历史六端 build 2 预览不包含本轮词库显示和界面修复；修正版请使用上方本机 build 3。历史预览均来自同一源码提交 `2275fbd` 的成功构建。GitHub 产物可能需要登录，有效期至 2027-03-19；完整校验值见 [CI 交付记录](reports/ci-validation.json)。
+以下历史六端 build 2 预览不包含本轮词库显示和界面修复；当前功能请使用上方本机 build 4。历史预览均来自同一源码提交 `2275fbd` 的成功构建。GitHub 产物可能需要登录，有效期至 2027-03-19；完整校验值见 [CI 交付记录](reports/ci-validation.json)。
 
 | 平台 | 预览产物 | 大小 |
 | --- | --- | --- |
@@ -50,7 +50,7 @@
 
 Apple 团队 ID、开发/发行签名配置及 provisioning profile；Google Play 发布账号和应用签名方案；支持邮箱、隐私政策公开地址、运营主体与云端数据保留/删除规则。无需在聊天或仓库中提交密码、私钥和服务端密钥。
 
-数据申报应以最终部署的服务器和 Provider 为准：当前可选同步包含账号、笔记、语境和复习日志；AI 仅发送当前词、释义和语境；录音请求连到 Wikimedia。没有广告、分析或后台剪贴板监控。对外内容授权和软件许可说明尚需所有者确认，源代码暂未指定开放许可证。
+数据申报应以最终部署的服务器和 Provider 为准：当前可选同步包含账号、笔记、语境和复习日志；AI 语境讲解仅发送当前词、释义和语境，浮窗翻译仅发送明确选中文字与目标语言；录音请求连到 Wikimedia。没有广告、分析或后台剪贴板监控。对外内容授权和软件许可说明尚需所有者确认，源代码暂未指定开放许可证。
 
 ## 发行前验收门槛
 

@@ -89,6 +89,12 @@ PostgreSQL 集成测试需独立数据库：
 LEXORA_TEST_DATABASE_URL='postgres://…' cargo test -p lexora-server --test cloud -- --include-ignored
 ```
 
+macOS 取词依赖系统 Swift 运行时；仓库的 Cargo 配置已为直接运行和测试加入搜索路径。NSH 打包时也显式传入，以兼容 Intel macOS：
+
+```sh
+RUSTFLAGS='-C link-arg=-Wl,-rpath,/usr/lib/swift' nsh package apps/client --target macos --out dist/macos
+```
+
 `.github/workflows/release-preview.yml` 提供六端预览构建工作流，已在 GitHub 仓库实际执行，结果与运行边界见验证记录。本地平台包在 `dist/`，可下载归档和六端 CI 入口见 [预览交付](docs/release.md)。正式发布暂缓。
 
 [架构](docs/architecture.md) · [数据与隐私](docs/privacy.md) · [内容与第三方许可](docs/content-licenses.md)
