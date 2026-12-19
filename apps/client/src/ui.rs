@@ -437,6 +437,23 @@ fn lookup_card(model: Model) -> AnyElement {
             } else if result.entries.is_empty() {
                 body = body.child(caption("本地词库未收录该词或整句，可主动使用联网翻译。", p));
             }
+            match result.translation {
+                Translation::Idle => {}
+                Translation::Loading => {
+                    body = body.child(text("正在翻译…"));
+                }
+                Translation::Ready(translated) => {
+                    body = body
+                        .child(caption(
+                            &format!("机器翻译 · {} · {}", translated.provider, translated.model),
+                            p,
+                        ))
+                        .child(text(translated.text).selectable(true));
+                }
+                Translation::Failed(error) => {
+                    body = body.child(text(error));
+                }
+            }
             for entry in result.entries {
                 let choose = state.clone();
                 let id = entry.id.clone();
@@ -462,23 +479,6 @@ fn lookup_card(model: Model) -> AnyElement {
                     p,
                     move || choose.use_lookup_entry(&id),
                 )));
-            }
-            match result.translation {
-                Translation::Idle => {}
-                Translation::Loading => {
-                    body = body.child(text("正在翻译…"));
-                }
-                Translation::Ready(translated) => {
-                    body = body
-                        .child(caption(
-                            &format!("机器翻译 · {} · {}", translated.provider, translated.model),
-                            p,
-                        ))
-                        .child(text(translated.text).selectable(true));
-                }
-                Translation::Failed(error) => {
-                    body = body.child(text(error));
-                }
             }
             body.into_element()
         })))
@@ -513,21 +513,26 @@ fn lookup_card(model: Model) -> AnyElement {
                             english.change_translation_target(Target::English)
                         })),
                 )
-                .child(action("联网翻译所选文字", p, move || {
-                    translate.translate_selection()
-                }))
+                .child(
+                    view()
+                        .flex_row()
+                        .gap_2()
+                        .child(action("联网翻译所选文字", p, move || {
+                            translate.translate_selection()
+                        }))
+                        .child(when(
+                            move || session.get().is_none(),
+                            move || {
+                                let settings = settings.clone();
+                                action("设置翻译服务与登录", p, move || {
+                                    settings.lookup_settings()
+                                })
+                            },
+                        )),
+                )
                 .child(caption(
                     "仅点击翻译时发送以上文字，不附带私人笔记或周围文档。",
                     p,
-                ))
-                .child(when(
-                    move || session.get().is_none(),
-                    move || {
-                        let settings = settings.clone();
-                        action("设置翻译服务与登录", p, move || {
-                            settings.lookup_settings()
-                        })
-                    },
                 ))
         })
         .into_element()
