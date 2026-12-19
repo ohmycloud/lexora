@@ -1,6 +1,6 @@
 # 发行准备
 
-当前版本为 0.1.0 工程预览，构建号 2，应用 ID `app.lexora.dictionary`。开发仓库为 [ohmycloud/lexora](https://github.com/ohmycloud/lexora)。2026-12-19 用户决定暂不发布；当前交付止于可复现开发预览，不创建正式 Release、不提交商店，也不部署公开服务。
+当前版本为 0.1.0 工程预览，构建号 3，应用 ID `app.lexora.dictionary`。开发仓库为 [ohmycloud/lexora](https://github.com/ohmycloud/lexora)。2026-12-19 用户决定暂不发布；当前交付止于可复现开发预览，不创建正式 Release、不提交商店，也不部署公开服务。
 
 ## 可交付产物
 
@@ -21,11 +21,11 @@
 | `lexora-0.1.0-ios-simulator-arm64-preview.zip` | 13.2 MiB | Apple Silicon iOS 模拟器应用与许可清单 |
 | `lexora-dictionary-20261201-multi.zip` | 51.8 MiB | 86,243 词 / 125,458 义项的 SQLite 完整词库、来源与质量报告 |
 
-`manifest.json` 记录构建号、应用源码提交与包大小，`SHA256SUMS` 记录四个归档的 SHA-256；归档完整性、校验值和来源文件已检查。三个应用包均为 build 2，源码为 `2275fbd`，含跨词库版本的备份恢复修复；词库包内容不变。macOS 归档解压后经 `codesign --verify --deep --strict` 验证通过。
+`manifest.json` 记录构建号、应用源码提交与包大小，`SHA256SUMS` 记录四个归档的 SHA-256；归档完整性、校验值和来源文件已检查。三个本机应用包均为 build 3，源码为 `5ed4e17`，含词库显示清理、简体呈现、导航和设置页修复；词库包内容不变。macOS 归档解压后经 `codesign --verify --deep --strict` 验证通过。本轮完整大小与哈希另存于 [本机 build 3 交付记录](reports/local-delivery-build3.json)。
 
 ## 六端 CI 预览下载
 
-六端 build 2 预览均来自同一源码提交 `2275fbd` 的成功构建。GitHub 产物可能需要登录，有效期至 2027-03-19；完整校验值见 [CI 交付记录](reports/ci-validation.json)。
+以下历史六端 build 2 预览不包含本轮词库显示和界面修复；修正版请使用上方本机 build 3。历史预览均来自同一源码提交 `2275fbd` 的成功构建。GitHub 产物可能需要登录，有效期至 2027-03-19；完整校验值见 [CI 交付记录](reports/ci-validation.json)。
 
 | 平台 | 预览产物 | 大小 |
 | --- | --- | --- |

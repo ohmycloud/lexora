@@ -1,0 +1,27 @@
+{
+  "source_commit": "5ed4e1703b49a796f055d26b2d87cdb06b137960",
+  "version": "0.1.0",
+  "build": 3,
+  "artifacts": [
+    {
+      "file": "lexora-0.1.0-ios-simulator-arm64-preview.zip",
+      "bytes": 13891851,
+      "sha256": "0dccc435f1f8b0756129c314cb27e05649e7a24d1575f657161203284d138d47"
+    },
+    {
+      "file": "lexora-0.1.0-macos-arm64-preview.zip",
+      "bytes": 12123828,
+      "sha256": "da84cb7779a9b8ddfd5ccb907c2ac4054567bdf7eea6d0b58bdfac3aa282f9c0"
+    },
+    {
+      "file": "lexora-0.1.0-web-preview.zip",
+      "bytes": 12320637,
+      "sha256": "d641209dc650e022bd28f49a02c8ccdc8cc36ffc9ca83c788dd6f2bf66830bb0"
+    },
+    {
+      "file": "lexora-dictionary-20261201-multi.zip",
+      "bytes": 54318132,
+      "sha256": "887284415e2fa47f56b625f3b7c15158a19a61663110ff1932002ac1f68d7de7"
+    }
+  ]
+}
