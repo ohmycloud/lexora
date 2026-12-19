@@ -1,14 +1,40 @@
 # 发行准备
 
-当前版本为 0.1.0 工程预览，构建号 1，应用 ID `app.lexora.dictionary`。开发仓库为 https://github.com/ohmycloud/lexora 。
+当前版本为 0.1.0 工程预览，构建号 1，应用 ID `app.lexora.dictionary`。开发仓库为 [ohmycloud/lexora](https://github.com/ohmycloud/lexora)。2026-12-19 用户决定暂不发布；当前交付止于可复现开发预览，不创建正式 Release、不提交商店，也不部署公开服务。
 
 ## 可交付产物
 
 - macOS：`dist/macos/Lexora.app`，本机 ad hoc 签名预览，尚未完成 Developer ID 签名及公证。
 - Web：`dist/web/Lexora`，包含首装词包和 Service Worker；部署到 HTTPS 或本机 loopback。认证与云端 API 不进静态缓存。
 - iOS Simulator：`dist/ios-simulator/Lexora.app`，用于 Apple Silicon 模拟器，不能用于真机或 App Store。
-- Windows、Linux、Android：由 `Preview packages` 工作流生成，完成构建后仍需对应系统运行验证。
-- 发行包必须同时带上 `tools/third_party.py` 生成的 `dist/legal`，并补齐 NSH 预编译运行时及嵌入资源的发行声明。
+- Windows、Linux、Android：已由 `Preview packages` 工作流生成，仍需对应系统人工运行验证。
+- 发行包必须同时带上 `tools/third_party.py` 生成的 `dist/legal`，其中包含已收集的 NSH 运行时许可文件；正式发行前复核完整依赖和嵌入资源覆盖。
+
+## 本机可下载预览
+
+`dist/delivery/` 包含：
+
+| 文件 | 大小 | 用途 |
+| --- | --- | --- |
+| `lexora-0.1.0-macos-arm64-preview.zip` | 12.3 MiB | Apple Silicon macOS 应用与许可清单 |
+| `lexora-0.1.0-web-preview.zip` | 12.5 MiB | 可本地托管的离线 Web 静态站点与许可清单 |
+| `lexora-0.1.0-ios-simulator-arm64-preview.zip` | 14.0 MiB | Apple Silicon iOS 模拟器应用与许可清单 |
+| `lexora-dictionary-20261201-multi.zip` | 51.8 MiB | 86,243 词 / 125,458 义项的 SQLite 完整词库、来源与质量报告 |
+
+`manifest.json` 记录应用源码提交与包大小，`SHA256SUMS` 记录四个归档的 SHA-256；归档完整性、校验值和来源文件已检查。应用包源码为 `360d879`，文档后续提交不改变构建内容。macOS ad hoc 签名经 `codesign --verify --deep --strict` 验证通过。
+
+## 六端 CI 预览下载
+
+各目标均已有成功构建。macOS/Linux/Web/Android 来自基础构建，iOS 与 Windows 来自修正后的定向重跑；应用实现相同。GitHub 产物可能需要登录，保存期限截至 2027-03-18，完整校验值见 [CI 交付记录](reports/ci-validation.json)。
+
+| 平台 | 预览产物 | 大小 |
+| --- | --- | --- |
+| macOS Intel | [下载](https://github.com/ohmycloud/lexora/actions/runs/50339526567/artifacts/17248758005) | 12.3 MiB |
+| Linux | [下载](https://github.com/ohmycloud/lexora/actions/runs/50339526567/artifacts/17244989434) | 23.3 MiB |
+| Web | [下载](https://github.com/ohmycloud/lexora/actions/runs/50339526567/artifacts/17247331368) | 9.3 MiB |
+| Android ARM64 debug | [下载](https://github.com/ohmycloud/lexora/actions/runs/50339526567/artifacts/17247630591) | 12.4 MiB |
+| iOS Intel 模拟器 | [下载](https://github.com/ohmycloud/lexora/actions/runs/50341079952/artifacts/17249920073) | 13.4 MiB |
+| Windows | [下载](https://github.com/ohmycloud/lexora/actions/runs/50344629896/artifacts/17250590081) | 57.7 MiB |
 
 ## 商店文案草案
 
@@ -16,11 +42,11 @@
 
 简述：在语境里理解单词，离线查词与间隔复习。
 
-描述：离线搜索英文单词和中文释义，按义项保存原句、来源与笔记。使用本地 FSRS 复习计划，导出包含评分历史的备份。账号同步和 AI 语境讲解由你主动开启；离线查词与复习无需注册。首装包包含 2,037 个词头，可安装经过校验的更大词包。当前开放数据仍有常用词缺口，不宣称完整覆盖。
+描述：离线搜索英文单词和中文释义，按义项保存原句、来源与笔记。使用本地 FSRS 复习计划，导出包含评分历史的备份。账号同步和 AI 语境讲解由你主动开启；离线查词与复习无需注册。首装包包含 2,037 个词头，可安装经过校验的更大词包。100 个常用词覆盖样本已全部可检索；不宣称完整覆盖，也不替代语言审校。
 
 支持：英文词头、中文释义、IPA；系统字体；浅色与深色主题。录音仅在有核验授权的词条提供，点击后联网播放。
 
-## 所有者需提供的实际配置
+## 恢复正式发行时所需配置
 
 Apple 团队 ID、开发/发行签名配置及 provisioning profile；Google Play 发布账号和应用签名方案；支持邮箱、隐私政策公开地址、运营主体与云端数据保留/删除规则。无需在聊天或仓库中提交密码、私钥和服务端密钥。
 

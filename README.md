@@ -2,7 +2,7 @@
 
 离线优先的英语词典与语境学习应用。客户端为纯 Rust NSH 0.9，服务端为 Laravel Rust 0.4.0。查词、按义项收藏、笔记、备份和 FSRS 复习不依赖账号。
 
-项目正在按 M0–M4 交付，真实完成度和阻塞项见 [里程碑](docs/roadmap.md)，检查结果见 [验证记录](docs/validation.md)。平台包和开放数据不等同于已经完成商店发行。
+M0–M3 工程功能及 M4 六端开发预览已交付，已验证范围和后续发行事项见 [里程碑](docs/roadmap.md)，检查结果见 [验证记录](docs/validation.md)。用户已选择暂不发布；当前交付为开发预览。
 
 ## 本机运行
 
@@ -10,10 +10,12 @@
 
 ```sh
 cargo run -p lexora-client
-cargo run -p lexora-server -- serve --host 127.0.0.1 --port 8000
+APP_URL=http://localhost:8000 cargo run -p lexora-server -- serve --host 127.0.0.1 --port 8000
 ```
 
-默认首装包含 2,037 个英语词头的开放词包。数据来自中文维基词典，主要提供中文释义；不会编造缺失的英文释义、IPA、例句或录音。来源存在覆盖缺口，见 [内容质量报告](docs/reports/dictionary-quality.json)。
+服务端使用 `http://localhost:8000` 访问。更换访问域名时同步设置 `APP_URL`，框架会校验请求 Host。
+
+默认首装包含 2,037 个英语词头的开放词包。数据来自中文维基词典，另补充 37 个 Simple English Wiktionary 常用词并分别署名；主要提供中文释义，补充词保留英文释义；不会编造缺失的英文释义、IPA、例句或录音。来源存在覆盖缺口，见 [内容质量报告](docs/reports/dictionary-quality.json)。
 
 完整的本机开放词库位于 `.local/dictionary.sqlite`，包含 86,243 个词头和 125,458 个去重义项。可从应用设置安装 SQLite 文件，或开发时指定：
 
@@ -73,6 +75,6 @@ PostgreSQL 集成测试需独立数据库：
 LEXORA_TEST_DATABASE_URL='postgres://…' cargo test -p lexora-server --test cloud -- --include-ignored
 ```
 
-`.github/workflows/release-preview.yml` 提供六端预览构建工作流，需要在 GitHub 仓库执行后才能形成跨平台证据。本地平台包在 `dist/`，不会自动签署商店协议或公开发布。
+`.github/workflows/release-preview.yml` 提供六端预览构建工作流，已在 GitHub 仓库实际执行，结果与运行边界见验证记录。本地平台包在 `dist/`，可下载归档和六端 CI 入口见 [预览交付](docs/release.md)。正式发布暂缓。
 
 [架构](docs/architecture.md) · [数据与隐私](docs/privacy.md) · [内容与第三方许可](docs/content-licenses.md)

@@ -1,8 +1,10 @@
 {
   "headwords": 86243,
-  "open_ms": 0.470125,
-  "query_max_us": 32226,
-  "query_p50_us": 96,
-  "query_p95_us": 26068,
-  "samples": 240
+  "open_ms": 6.616667,
+  "query_max_us": 118571,
+  "query_p50_us": 114,
+  "query_p95_us": 26826,
+  "samples": 240,
+  "maximum_resident_bytes": 9748480,
+  "measurement": "Apple Silicon macOS; release CLI; 240 mixed queries; concurrent build workload; OS disk cache not cleared"
 }
