@@ -1,6 +1,6 @@
 # 发行准备
 
-当前版本为 0.1.0 工程预览，构建号 1，应用 ID `app.lexora.dictionary`。开发仓库为 [ohmycloud/lexora](https://github.com/ohmycloud/lexora)。2026-12-19 用户决定暂不发布；当前交付止于可复现开发预览，不创建正式 Release、不提交商店，也不部署公开服务。
+当前版本为 0.1.0 工程预览，构建号 2，应用 ID `app.lexora.dictionary`。开发仓库为 [ohmycloud/lexora](https://github.com/ohmycloud/lexora)。2026-12-19 用户决定暂不发布；当前交付止于可复现开发预览，不创建正式 Release、不提交商店，也不部署公开服务。
 
 ## 可交付产物
 
@@ -16,25 +16,25 @@
 
 | 文件 | 大小 | 用途 |
 | --- | --- | --- |
-| `lexora-0.1.0-macos-arm64-preview.zip` | 12.3 MiB | Apple Silicon macOS 应用与许可清单 |
-| `lexora-0.1.0-web-preview.zip` | 12.5 MiB | 可本地托管的离线 Web 静态站点与许可清单 |
-| `lexora-0.1.0-ios-simulator-arm64-preview.zip` | 14.0 MiB | Apple Silicon iOS 模拟器应用与许可清单 |
+| `lexora-0.1.0-macos-arm64-preview.zip` | 11.6 MiB | Apple Silicon macOS 应用与许可清单 |
+| `lexora-0.1.0-web-preview.zip` | 11.7 MiB | 可本地托管的离线 Web 静态站点与许可清单 |
+| `lexora-0.1.0-ios-simulator-arm64-preview.zip` | 13.2 MiB | Apple Silicon iOS 模拟器应用与许可清单 |
 | `lexora-dictionary-20261201-multi.zip` | 51.8 MiB | 86,243 词 / 125,458 义项的 SQLite 完整词库、来源与质量报告 |
 
-`manifest.json` 记录应用源码提交与包大小，`SHA256SUMS` 记录四个归档的 SHA-256；归档完整性、校验值和来源文件已检查。应用包源码为 `360d879`，文档后续提交不改变构建内容。macOS ad hoc 签名经 `codesign --verify --deep --strict` 验证通过。
+`manifest.json` 记录构建号、应用源码提交与包大小，`SHA256SUMS` 记录四个归档的 SHA-256；归档完整性、校验值和来源文件已检查。三个应用包均为 build 2，源码为 `2275fbd`，含跨词库版本的备份恢复修复；词库包内容不变。macOS 归档解压后经 `codesign --verify --deep --strict` 验证通过。
 
 ## 六端 CI 预览下载
 
-各目标均已有成功构建。macOS/Linux/Web/Android 来自基础构建，iOS 与 Windows 来自修正后的定向重跑；应用实现相同。GitHub 产物可能需要登录，保存期限截至 2027-03-18，完整校验值见 [CI 交付记录](reports/ci-validation.json)。
+六端 build 2 预览均来自同一源码提交 `2275fbd` 的成功构建。GitHub 产物可能需要登录，有效期至 2027-03-19；完整校验值见 [CI 交付记录](reports/ci-validation.json)。
 
 | 平台 | 预览产物 | 大小 |
 | --- | --- | --- |
-| macOS Intel | [下载](https://github.com/ohmycloud/lexora/actions/runs/50339526567/artifacts/17248758005) | 12.3 MiB |
-| Linux | [下载](https://github.com/ohmycloud/lexora/actions/runs/50339526567/artifacts/17244989434) | 23.3 MiB |
-| Web | [下载](https://github.com/ohmycloud/lexora/actions/runs/50339526567/artifacts/17247331368) | 9.3 MiB |
-| Android ARM64 debug | [下载](https://github.com/ohmycloud/lexora/actions/runs/50339526567/artifacts/17247630591) | 12.4 MiB |
-| iOS Intel 模拟器 | [下载](https://github.com/ohmycloud/lexora/actions/runs/50341079952/artifacts/17249920073) | 13.4 MiB |
-| Windows | [下载](https://github.com/ohmycloud/lexora/actions/runs/50344629896/artifacts/17250590081) | 57.7 MiB |
+| macOS Intel | [下载](https://github.com/ohmycloud/lexora/actions/runs/50463372977/artifacts/17300094693) | 12.3 MiB |
+| Linux | [下载](https://github.com/ohmycloud/lexora/actions/runs/50463372977/artifacts/17299104959) | 23.3 MiB |
+| Web | [下载](https://github.com/ohmycloud/lexora/actions/runs/50463372977/artifacts/17299883624) | 9.3 MiB |
+| Android ARM64 debug | [下载](https://github.com/ohmycloud/lexora/actions/runs/50463372977/artifacts/17299947909) | 12.4 MiB |
+| iOS Intel 模拟器 | [下载](https://github.com/ohmycloud/lexora/actions/runs/50463372977/artifacts/17301406363) | 13.4 MiB |
+| Windows | [下载](https://github.com/ohmycloud/lexora/actions/runs/50463372977/artifacts/17300572117) | 57.7 MiB |
 
 ## 商店文案草案
 
@@ -61,3 +61,5 @@ Apple 团队 ID、开发/发行签名配置及 provisioning profile；Google Pla
 - macOS 签名/公证、Windows 发行签名、iOS/Android 发行签名、商店截图与隐私表单完成。
 
 这些门槛未通过前，工作流产物仅为工程预览，不标记正式发行完成。
+
+逐设备操作步骤和结果模板见 [目标系统交互验收](device-validation.md)。

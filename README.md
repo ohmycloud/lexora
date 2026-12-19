@@ -69,6 +69,12 @@ cargo doc --workspace --no-deps
 cargo check -p lexora-client --lib --target wasm32-unknown-unknown
 ```
 
+macOS 同时安装 Homebrew Rust 和 rustup 时，rustup 下载的 WASM 标准库只供对应的 rustup 编译器使用。若默认 `rustc` 来自 Homebrew，可显式选择编译器并隔离构建缓存；`tools/package_web.py` 已处理该选择：
+
+```sh
+RUSTC="$(rustup which --toolchain stable rustc)" cargo check -p lexora-client --lib --target wasm32-unknown-unknown --target-dir .local/wasm-check --locked
+```
+
 PostgreSQL 集成测试需独立数据库：
 
 ```sh

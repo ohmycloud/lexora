@@ -1,119 +1,64 @@
 {
-  "application_source_commit": "360d879f173fbefba4b73e7e65338aca47534522",
-  "latest_test_commit": "6593b5fdd8899ba33eb54604683278c32d9a79f7",
-  "application_source_unchanged": true,
+  "version": "0.1.0",
+  "build": 2,
+  "application_source_commit": "2275fbd1133bdfe5a9e5468c82e0ca560169472a",
+  "latest_test_commit": "2275fbd1133bdfe5a9e5468c82e0ca560169472a",
   "publication": "deferred by owner",
   "platforms": {
     "macos": {
-      "run_url": "https://github.com/ohmycloud/lexora/actions/runs/50339526567",
-      "artifact_url": "https://github.com/ohmycloud/lexora/actions/runs/50339526567/artifacts/17248758005",
-      "bytes": 12929309,
-      "digest": "sha256:65631825bbd3237d84d2fae79c5bb252f5125614ceb5905afe32cdf43b181e0c",
-      "expires_at": "2027-03-18T16:34:38Z"
+      "run_url": "https://github.com/ohmycloud/lexora/actions/runs/50463372977",
+      "artifact_url": "https://github.com/ohmycloud/lexora/actions/runs/50463372977/artifacts/17300094693",
+      "bytes": 12929518,
+      "digest": "sha256:0a1a1d62059b66d43d7231e7ac430f57e463e2606cc9ceea79c9a281c8f578b2",
+      "expires_at": "2027-03-19T08:06:52Z"
     },
     "linux": {
-      "run_url": "https://github.com/ohmycloud/lexora/actions/runs/50339526567",
-      "artifact_url": "https://github.com/ohmycloud/lexora/actions/runs/50339526567/artifacts/17244989434",
-      "bytes": 24464968,
-      "digest": "sha256:76dc7d0d018a744735e458b1fee75d3a1eec9bb7d62abbf7b63e242585f4b0b8",
-      "expires_at": "2027-03-18T16:34:38Z"
-    },
-    "web": {
-      "run_url": "https://github.com/ohmycloud/lexora/actions/runs/50339526567",
-      "artifact_url": "https://github.com/ohmycloud/lexora/actions/runs/50339526567/artifacts/17247331368",
-      "bytes": 9709623,
-      "digest": "sha256:32ad6cab3ca12046bc45ed126d546e372421870fa3aa5ba162595abe8903e035",
-      "expires_at": "2027-03-18T16:34:38Z"
-    },
-    "android": {
-      "run_url": "https://github.com/ohmycloud/lexora/actions/runs/50339526567",
-      "artifact_url": "https://github.com/ohmycloud/lexora/actions/runs/50339526567/artifacts/17247630591",
-      "bytes": 13012925,
-      "digest": "sha256:aa0b5c402171ac8edbf97f372a0d61e9f79c636dabeffd1d767583227bdb4b4a",
-      "expires_at": "2027-03-18T16:34:38Z"
-    },
-    "ios-simulator": {
-      "run_url": "https://github.com/ohmycloud/lexora/actions/runs/50341079952",
-      "artifact_url": "https://github.com/ohmycloud/lexora/actions/runs/50341079952/artifacts/17249920073",
-      "bytes": 14065817,
-      "digest": "sha256:822418a5de937082373b89b2806a1368d2e854cd3188d49f130e101b00f58a56",
-      "expires_at": "2027-03-18T16:42:52Z"
+      "run_url": "https://github.com/ohmycloud/lexora/actions/runs/50463372977",
+      "artifact_url": "https://github.com/ohmycloud/lexora/actions/runs/50463372977/artifacts/17299104959",
+      "bytes": 24467872,
+      "digest": "sha256:3f2ad4d70fa5e218e5025ed1c51318f531dcf879af7ae7c1f23bbdd51e313a62",
+      "expires_at": "2027-03-19T08:06:52Z"
     },
     "windows": {
-      "run_url": "https://github.com/ohmycloud/lexora/actions/runs/50344629896",
-      "artifact_url": "https://github.com/ohmycloud/lexora/actions/runs/50344629896/artifacts/17250590081",
-      "bytes": 60513206,
-      "digest": "sha256:1032b27801bd99c5c3ea1201b5bc0d7fc948dc2124a08360f1a531092dd7ae67",
-      "expires_at": "2027-03-18T17:01:43Z"
+      "run_url": "https://github.com/ohmycloud/lexora/actions/runs/50463372977",
+      "artifact_url": "https://github.com/ohmycloud/lexora/actions/runs/50463372977/artifacts/17300572117",
+      "bytes": 60511105,
+      "digest": "sha256:8357f398e4b2e19d6ed986148cd6bd87312c953b1b6f9efeb0b1e445894e21ba",
+      "expires_at": "2027-03-19T08:06:52Z"
+    },
+    "web": {
+      "run_url": "https://github.com/ohmycloud/lexora/actions/runs/50463372977",
+      "artifact_url": "https://github.com/ohmycloud/lexora/actions/runs/50463372977/artifacts/17299883624",
+      "bytes": 9709778,
+      "digest": "sha256:e3ee43459f61a22b8ad414cb7937805360ed2e5821d416bc8e1ab320dd6a9269",
+      "expires_at": "2027-03-19T08:06:52Z"
+    },
+    "ios-simulator": {
+      "run_url": "https://github.com/ohmycloud/lexora/actions/runs/50463372977",
+      "artifact_url": "https://github.com/ohmycloud/lexora/actions/runs/50463372977/artifacts/17301406363",
+      "bytes": 14065635,
+      "digest": "sha256:deb14682f51c9d4bcb924bbeb1c909efe24e2e4e5455071c67093f67d61ad831",
+      "expires_at": "2027-03-19T08:06:52Z"
+    },
+    "android": {
+      "run_url": "https://github.com/ohmycloud/lexora/actions/runs/50463372977",
+      "artifact_url": "https://github.com/ohmycloud/lexora/actions/runs/50463372977/artifacts/17299947909",
+      "bytes": 13012393,
+      "digest": "sha256:b404f153234945be9bcb8c3bd0f244553cd92a618094c82e09a00148ebf40d4b",
+      "expires_at": "2027-03-19T08:06:52Z"
     }
   },
-  "checks": "https://github.com/ohmycloud/lexora/actions/runs/50344628810",
-  "postgres": "https://github.com/ohmycloud/lexora/actions/runs/50339526567",
+  "checks": "https://github.com/ohmycloud/lexora/actions/runs/50463338921",
+  "postgres": "https://github.com/ohmycloud/lexora/actions/runs/50463372977",
   "runs": [
     {
-      "id": 50339526567,
-      "url": "https://github.com/ohmycloud/lexora/actions/runs/50339526567",
-      "source_commit": "360d879f173fbefba4b73e7e65338aca47534522",
-      "conclusion": "failure",
-      "required_jobs": [
-        {
-          "name": "desktop (ubuntu-24.04, linux)",
-          "conclusion": "success"
-        },
-        {
-          "name": "android",
-          "conclusion": "success"
-        },
-        {
-          "name": "postgres",
-          "conclusion": "success"
-        },
-        {
-          "name": "desktop (macos-15-intel, macos)",
-          "conclusion": "success"
-        },
-        {
-          "name": "web",
-          "conclusion": "success"
-        }
-      ]
-    },
-    {
-      "id": 50341079952,
-      "url": "https://github.com/ohmycloud/lexora/actions/runs/50341079952",
-      "source_commit": "81f3448a8ad21c3883c64e04f76d308afa1efd3c",
+      "id": 50463338921,
+      "url": "https://github.com/ohmycloud/lexora/actions/runs/50463338921",
+      "source_commit": "2275fbd1133bdfe5a9e5468c82e0ca560169472a",
       "conclusion": "success",
       "required_jobs": [
         {
-          "name": "ios-simulator",
-          "conclusion": "success"
-        }
-      ]
-    },
-    {
-      "id": 50344629896,
-      "url": "https://github.com/ohmycloud/lexora/actions/runs/50344629896",
-      "source_commit": "6593b5fdd8899ba33eb54604683278c32d9a79f7",
-      "conclusion": "success",
-      "required_jobs": [
-        {
-          "name": "desktop (windows)",
-          "conclusion": "success"
-        }
-      ]
-    },
-    {
-      "id": 50344628810,
-      "url": "https://github.com/ohmycloud/lexora/actions/runs/50344628810",
-      "source_commit": "6593b5fdd8899ba33eb54604683278c32d9a79f7",
-      "conclusion": "success",
-      "required_jobs": [
-        {
-          "name": "wasm",
-          "conclusion": "success"
-        },
-        {
-          "name": "native (ubuntu-24.04)",
+          "name": "native (windows-latest)",
           "conclusion": "success"
         },
         {
@@ -121,12 +66,52 @@
           "conclusion": "success"
         },
         {
-          "name": "native (windows-latest)",
+          "name": "native (ubuntu-24.04)",
+          "conclusion": "success"
+        },
+        {
+          "name": "wasm",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 50463372977,
+      "url": "https://github.com/ohmycloud/lexora/actions/runs/50463372977",
+      "source_commit": "2275fbd1133bdfe5a9e5468c82e0ca560169472a",
+      "conclusion": "success",
+      "required_jobs": [
+        {
+          "name": "ios-simulator",
+          "conclusion": "success"
+        },
+        {
+          "name": "postgres",
+          "conclusion": "success"
+        },
+        {
+          "name": "android",
+          "conclusion": "success"
+        },
+        {
+          "name": "web",
+          "conclusion": "success"
+        },
+        {
+          "name": "desktop (macos)",
+          "conclusion": "success"
+        },
+        {
+          "name": "desktop (linux)",
+          "conclusion": "success"
+        },
+        {
+          "name": "desktop (windows)",
           "conclusion": "success"
         }
       ]
     }
   ],
-  "note": "Base run contains historical iOS-target and Windows-license failures; the listed targeted reruns replace those jobs. Test harness additionally waits for initialization. No app implementation changed.",
-  "verified_at": "2026-12-19T00:27:05.730664+00:00"
+  "note": "Build 2: all six previews and all eleven required jobs succeeded at one application source commit. Artifact digests are GitHub metadata; remote archives were not downloaded locally.",
+  "verified_at": "2026-12-19T08:42:33.589284+00:00"
 }
