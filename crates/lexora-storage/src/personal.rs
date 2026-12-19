@@ -368,56 +368,13 @@ impl Wordbook {
     /// Rejects damaged backup data and review ID collisions before modifying the database.
     pub fn restore(&self, backup: &Backup) -> Result<(), StorageError> {
         let backup = Backup::from_json(&serde_json::to_string(backup)?)?;
+        // Read and merge under the write reservation so another process cannot lose an edit.
+        let tx = rusqlite::Transaction::new_unchecked(
+            &self.connection,
+            rusqlite::TransactionBehavior::Immediate,
+        )?;
         let mut merged = self.collection()?;
-        for (id, source) in &backup.collection.sources {
-            merged
-                .sources
-                .entry(id.clone())
-                .or_insert_with(|| source.clone());
-        }
-        for word in backup.collection.words.iter().cloned() {
-            let local = merged
-                .words
-                .iter()
-                .position(|w| w.lexeme_id == word.lexeme_id && w.sense_id == word.sense_id);
-            match local {
-                Some(i) if merged.words[i].updated_at < word.updated_at => merged.words[i] = word,
-                None => merged.words.push(word),
-                _ => {}
-            }
-        }
-        for (id, entry) in backup.collection.snapshots.clone() {
-            merged.snapshots.entry(id).or_insert(entry);
-        }
-        for card in backup.collection.cards.iter().cloned() {
-            let local = merged
-                .cards
-                .iter()
-                .position(|c| c.lexeme_id == card.lexeme_id && c.sense_id == card.sense_id);
-            match local {
-                Some(i) if merged.cards[i].last_review < card.last_review => merged.cards[i] = card,
-                None => merged.cards.push(card),
-                _ => {}
-            }
-        }
-        for event in backup.collection.reviews.iter().cloned() {
-            match merged.reviews.iter().find(|e| e.id == event.id) {
-                Some(old) if *old != event => {
-                    return Err(StorageError::Invalid(
-                        "review id collision in backup".into(),
-                    ));
-                }
-                None => merged.reviews.push(event),
-                _ => {}
-            }
-        }
-        for word in &backup.collection.conflicts {
-            if !merged.conflicts.contains(word) {
-                merged.conflicts.push(word.clone());
-            }
-        }
-        merged.validate()?;
-        let tx = self.connection.unchecked_transaction()?;
+        lexora_learning::merge(&mut merged, &backup.collection)?;
         tx.execute("INSERT INTO settings VALUES('sync.conflicts',?1) ON CONFLICT(key) DO UPDATE SET value=excluded.value",[serde_json::to_string(&merged.conflicts)?])?;
         for word in &merged.words {
             tx.execute(
@@ -680,4 +637,68 @@ fn enqueue(connection: &Connection, change: Change) -> Result<(), StorageError> 
     replica.outbox.clear();
     connection.execute("INSERT INTO settings VALUES('sync.replica',?1) ON CONFLICT(key) DO UPDATE SET value=excluded.value",[serde_json::to_string(&replica)?])?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_full_database_preserves_the_previous_note_and_sync_queue_until_retry() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("personal.sqlite");
+        let book = Wordbook::open(&path).unwrap();
+        let original = SavedWord {
+            lexeme_id: "demo:run".into(),
+            sense_id: "demo:run:1".into(),
+            context: None,
+            note: "已提交的笔记".into(),
+            created_at: 100,
+            updated_at: 100,
+        };
+        book.save(&original).unwrap();
+        let before = book.collection().unwrap();
+        let pending = book.replica().unwrap();
+        let previous_limit: u32 = book
+            .connection
+            .pragma_query_value(None, "max_page_count", |row| row.get(0))
+            .unwrap();
+        let pages: u32 = book
+            .connection
+            .pragma_query_value(None, "page_count", |row| row.get(0))
+            .unwrap();
+        // Exercise SQLite's actual SQLITE_FULL path without filling the user's filesystem.
+        book.connection
+            .pragma_update(None, "max_page_count", pages)
+            .unwrap();
+        let mut draft = original;
+        draft.note = "续写内容".repeat(30_000);
+        draft.updated_at = 200;
+        let error = book.save(&draft).unwrap_err();
+        assert!(
+            matches!(
+                error,
+                StorageError::Sqlite(rusqlite::Error::SqliteFailure(ref code, _))
+                    if code.code == rusqlite::ErrorCode::DiskFull
+            ),
+            "expected SQLITE_FULL, got {error}"
+        );
+        assert_eq!(book.collection().unwrap(), before);
+        assert_eq!(book.replica().unwrap(), pending);
+        let reopened = Wordbook::open(&path).unwrap();
+        assert_eq!(reopened.collection().unwrap(), before);
+        assert_eq!(reopened.replica().unwrap(), pending);
+        drop(reopened);
+
+        book.connection
+            .pragma_update(None, "max_page_count", previous_limit)
+            .unwrap();
+        book.save(&draft).unwrap();
+        drop(book);
+        let reopened = Wordbook::open(&path).unwrap();
+        assert_eq!(reopened.list().unwrap(), vec![draft]);
+        let retried = reopened.replica().unwrap();
+        assert_eq!(retried.outbox.len(), pending.outbox.len() + 1);
+        assert_eq!(retried.clock, pending.clock + 1);
+    }
 }

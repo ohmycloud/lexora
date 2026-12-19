@@ -213,3 +213,123 @@ fn supplemental_source_survives_disk_reopen_export_and_reindex() {
         dictionary.package().entries.len()
     );
 }
+
+#[test]
+fn restoring_another_dictionary_revision_keeps_both_saved_meanings_readable() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("personal.sqlite");
+    let dictionary = Dictionary::demo().unwrap();
+    let original = dictionary.entry("demo:run").unwrap();
+    let source = &dictionary.package().source;
+    let word = SavedWord {
+        lexeme_id: original.id.clone(),
+        sense_id: original.senses[0].id.clone(),
+        context: None,
+        note: "原词库的笔记".into(),
+        created_at: 100,
+        updated_at: 100,
+    };
+    let book = Wordbook::open(&path).unwrap();
+    book.save_attributed(&word, Some(original), Some(source))
+        .unwrap();
+
+    let mut revised = original.clone();
+    revised.senses.truncate(1);
+    revised.senses[0].id = "demo:run:revised-sense".into();
+    revised.senses[0].definition_zh = "另一版本保留的释义".into();
+    let mut restored_word = word.clone();
+    restored_word.sense_id = revised.senses[0].id.clone();
+    restored_word.note = "另一设备的笔记".into();
+    restored_word.created_at = 200;
+    restored_word.updated_at = 200;
+    let mut incoming = lexora_learning::Collection::default();
+    incoming.sources.insert(source.id.clone(), source.clone());
+    incoming.save(restored_word.clone(), Some(revised.clone()));
+    let backup = lexora_learning::Backup::new(incoming, 300).unwrap();
+    book.restore(&backup).unwrap();
+    drop(book);
+
+    let reopened = Wordbook::open(&path).unwrap();
+    assert_eq!(reopened.list().unwrap().len(), 2);
+    let snapshot = reopened.snapshot(&original.id).unwrap().unwrap();
+    for saved in [&word, &restored_word] {
+        assert!(
+            snapshot
+                .senses
+                .iter()
+                .any(|sense| sense.id == saved.sense_id),
+            "restored meaning {} must retain its original definition",
+            saved.sense_id
+        );
+    }
+    assert_eq!(
+        snapshot
+            .senses
+            .iter()
+            .find(|sense| sense.id == restored_word.sense_id)
+            .unwrap()
+            .definition_zh,
+        revised.senses[0].definition_zh
+    );
+    assert_eq!(reopened.collection().unwrap().sources[&source.id], *source);
+    assert_eq!(reopened.due(300, 10).unwrap().len(), 2);
+}
+
+#[test]
+fn a_late_restore_failure_keeps_notes_reviews_and_pending_uploads_unchanged() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("personal.sqlite");
+    let dictionary = Dictionary::demo().unwrap();
+    let entry = dictionary.entry("demo:run").unwrap();
+    let source = &dictionary.package().source;
+    let original = SavedWord {
+        lexeme_id: entry.id.clone(),
+        sense_id: entry.senses[0].id.clone(),
+        context: None,
+        note: "失败后必须保留的笔记".into(),
+        created_at: 100,
+        updated_at: 100,
+    };
+    let book = Wordbook::open(&path).unwrap();
+    book.save_attributed(&original, Some(entry), Some(source))
+        .unwrap();
+    let before = book.collection().unwrap();
+    let pending = book.replica().unwrap();
+    let mut incoming = before.clone();
+    let mut updated = original;
+    updated.note = "待恢复的新笔记".into();
+    updated.updated_at = 200;
+    incoming.save(updated.clone(), Some(entry.clone()));
+    let event = lexora_learning::review(
+        &incoming.cards[0],
+        lexora_learning::Rating::Good,
+        200,
+        "restore-review",
+    )
+    .unwrap();
+    incoming.apply_review(event).unwrap();
+    let backup = lexora_learning::Backup::new(incoming, 300).unwrap();
+
+    // Fail after the restore has already attempted to write annotations and sync events.
+    let control = rusqlite::Connection::open(&path).unwrap();
+    control.execute_batch("CREATE TRIGGER reject_snapshot BEFORE INSERT ON snapshots BEGIN SELECT RAISE(ABORT, 'fixture: snapshot write failed'); END;").unwrap();
+    let error = book.restore(&backup).unwrap_err();
+    assert!(error.to_string().contains("fixture: snapshot write failed"));
+    assert_eq!(book.collection().unwrap(), before);
+    assert_eq!(book.replica().unwrap(), pending);
+    drop(book);
+
+    let reopened = Wordbook::open(&path).unwrap();
+    assert_eq!(reopened.collection().unwrap(), before);
+    assert_eq!(reopened.replica().unwrap(), pending);
+    control
+        .execute_batch("DROP TRIGGER reject_snapshot")
+        .unwrap();
+    reopened.restore(&backup).unwrap();
+    assert_eq!(reopened.list().unwrap(), vec![updated]);
+    assert_eq!(reopened.collection().unwrap().reviews.len(), 1);
+    assert_eq!(
+        reopened.replica().unwrap().outbox.len(),
+        pending.outbox.len() + 2
+    );
+}

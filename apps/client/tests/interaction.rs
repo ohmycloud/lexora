@@ -146,3 +146,52 @@ fn english_only_meanings_remain_visible_when_saving_and_reopening() {
     app.wait_for("text:来源：Simple English Wiktionary · 英语释义 · CC-BY-SA-4.0")
         .unwrap();
 }
+
+#[test]
+fn failed_saves_keep_the_visible_draft_and_allow_retry_without_losing_notes() {
+    let dir = tempfile::tempdir().unwrap();
+    {
+        let mut app = start(1280.0, dir.path());
+        app.type_text("id:search", "run").unwrap();
+        app.press("label:查看 run").unwrap();
+        app.type_text("id:note", "已保存的中文笔记").unwrap();
+        app.press("label:保存到生词本").unwrap();
+        app.wait_for("text:已保存在本地生词本。").unwrap();
+
+        let book = lexora_storage::Wordbook::open(&dir.path().join("personal.sqlite")).unwrap();
+        let before = book.collection().unwrap();
+        let original_replica = book.setting("sync.replica").unwrap().unwrap();
+        let mut exhausted: lexora_sync::Replica = serde_json::from_str(&original_replica).unwrap();
+        exhausted.clock = i64::MAX as u64;
+        book.set_setting("sync.replica", &serde_json::to_string(&exhausted).unwrap())
+            .unwrap();
+        let pending = book.replica().unwrap();
+
+        let draft = "已保存的中文笔记，失败后仍然保留的草稿";
+        app.type_text("id:note", "，失败后仍然保留的草稿").unwrap();
+        app.press("label:保存到生词本").unwrap();
+        app.wait_for(
+            "text:保存失败，草稿仍保留：invalid database: invalid sync data: clock exhausted",
+        )
+        .unwrap();
+        assert_eq!(app.screen().input_text("id:note").unwrap(), Some(draft));
+        assert_eq!(book.collection().unwrap(), before);
+        assert_eq!(book.replica().unwrap(), pending);
+
+        book.set_setting("sync.replica", &original_replica).unwrap();
+        app.press("label:保存到生词本").unwrap();
+        app.wait_for("text:已保存在本地生词本。").unwrap();
+        assert_eq!(book.list().unwrap()[0].note, draft);
+        assert_eq!(
+            book.replica().unwrap().outbox.len(),
+            pending.outbox.len() + 1
+        );
+    }
+    let mut reopened = start(1280.0, dir.path());
+    reopened.press("label:生词本").unwrap();
+    reopened.press("label:查看 run").unwrap();
+    assert_eq!(
+        reopened.screen().input_text("id:note").unwrap(),
+        Some("已保存的中文笔记，失败后仍然保留的草稿")
+    );
+}
