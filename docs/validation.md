@@ -8,14 +8,14 @@
 | --- | --- |
 | `cargo fmt --all -- --check` | 通过 |
 | `cargo clippy --workspace --all-targets --all-features --locked -- -D warnings` | 通过 |
-| `cargo test --workspace --locked` | 37 项通过；2 项需要 PostgreSQL 的测试默认忽略，已另行运行 |
+| `cargo test --workspace --locked` | 44 项通过；2 项需要 PostgreSQL 的测试默认忽略，已另行运行 |
 | `cargo test -p lexora-server --test cloud -- --include-ignored` | 独立 PostgreSQL 上 3 项通过 |
 | `cargo doc --workspace --no-deps --locked` | 通过 |
 | Web WASM / macOS / iOS Simulator 打包 | 本机构建通过；iOS 模拟器安装并启动成功 |
 | 完整 SQLite 校验、词形 / 中文 / 简繁检索 | 通过；86,243 词头、125,458 个去重义项 |
 | 常用词覆盖样本 | 100 个样本全部可检索；不代表所有日常词汇完整覆盖 |
 
-回归覆盖源与义项身份、独立来源署名、旧收藏快照、数据库重开和迁移、未来版本保护、失败导入不破坏现用词库、FSRS 评分重放、备份篡改与合并、损坏恢复、并发保存、同步幂等与删除墓碑、跨设备创建时间和评分收敛。8 项 NSH Headless 交互测试覆盖真实界面的搜索、中文笔记、按义项收藏、重新打开、窄屏导航、复习计划、仅英文释义的标题/生词本，以及失败保存后的草稿保留与重试。
+回归覆盖源与义项身份、独立来源署名、旧收藏快照、数据库重开和迁移、未来版本保护、失败导入不破坏现用词库、FSRS 评分重放、备份篡改与合并、损坏恢复、并发保存、同步幂等与删除墓碑、跨设备创建时间和评分收敛。11 项 NSH Headless 交互测试覆盖真实界面的搜索、中文笔记、按义项收藏、重新打开、窄屏导航、复习计划、仅英文释义的标题/生词本、失败保存后的草稿保留与重试，以及取词浮窗与翻译响应隔离。
 
 服务端测试包含实际 HTTP 路由与中间件、认证与账号隔离、空字符串及私人笔记空白保留、事件重试冲突、账号删除级联、分页边界、并发首次迁移，以及本地模拟 AI Provider 与重定向拒绝。Laravel Rust 从 0.1.6 升级到 0.4.0 后已重跑这些检查。
 

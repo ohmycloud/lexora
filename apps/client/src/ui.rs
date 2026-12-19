@@ -536,6 +536,7 @@ fn lookup_card(model: Model) -> AnyElement {
 fn header(model: Model) -> impl IntoElement {
     let p = Palette(model.night);
     let toggle = model.clone();
+    let capture = model.clone();
     view()
         .flex_row()
         .items_center()
@@ -580,6 +581,7 @@ fn header(model: Model) -> impl IntoElement {
                 )
             },
         ))
+        .child(action("取词", p, move || capture.open_lookup()))
         .child(
             view()
                 .role(AccessibilityRole::Button)

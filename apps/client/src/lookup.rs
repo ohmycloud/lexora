@@ -132,6 +132,20 @@ pub(crate) fn mount(model: &Model) {
 }
 
 impl Model {
+    pub fn open_lookup(&self) {
+        self.lookup.anchor.set(None);
+        let text = self.lookup.query.get();
+        self.show_lookup(&text, Origin::Manual);
+        if text.trim().is_empty() {
+            self.lookup.result.update(|result| {
+                if let Some(result) = result {
+                    result.local_error =
+                        Some("输入单词、短语或句子，也可在阅读区划选文字。".into());
+                }
+            });
+        }
+    }
+
     pub fn show_lookup(&self, raw: &str, origin: Origin) {
         self.lookup.invalidate();
         self.lookup.open.set(true);

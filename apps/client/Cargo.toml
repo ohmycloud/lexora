@@ -48,4 +48,6 @@ nsh-platform-macos = { version = "0.9.0", default-features = false, features = [
 
 [target.'cfg(target_os = "windows")'.dependencies]
 uiautomation = { version = "0.26", default-features = false, features = ["pattern", "input"] }
+# uiautomation 0.26's input module imports these APIs without enabling their feature.
+windows = { version = "0.101", features = ["Win32_UI_WindowsAndMessaging"] }
 nsh-platform-windows = { version = "0.9.0", default-features = false, features = ["svg", "net"] }

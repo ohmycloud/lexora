@@ -39,6 +39,12 @@ fn explicit_clipboard_lookup_opens_a_separate_panel_and_preserves_notes() {
     let dir = tempfile::tempdir().unwrap();
     let network = std::sync::Arc::new(nsh_testing::StubNetwork::default());
     let mut app = start_with_network(1280.0, dir.path(), Some(network.clone()));
+    app.press("label:取词").unwrap();
+    app.wait_for("id:captured-text").unwrap();
+    app.type_text("id:captured-text", "running.").unwrap();
+    app.press("label:查询本地词典").unwrap();
+    app.wait_for("label:带入词典 · run").unwrap();
+    app.press("label:关闭取词浮窗").unwrap();
     app.type_text("id:search", "run").unwrap();
     app.press("label:查看 run").unwrap();
     app.type_text("id:note", "未保存的私人笔记").unwrap();

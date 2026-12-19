@@ -30,7 +30,7 @@ jobs:
           version: v0.9.0
       - uses: Swatinem/rust-cache@v2
       - if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libgtk-4-dev libssl-dev pkg-config
+        run: sudo apt-get update -o Dir::Etc::sourcelist=sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=- && sudo apt-get install -y libgtk-4-dev libssl-dev pkg-config
       - run: cargo test --workspace --locked
       - run: nsh package apps/client --target ${{ matrix.target }} --out dist/${{ matrix.target }}
       - run: python3 tools/third_party.py
@@ -52,7 +52,7 @@ jobs:
       - uses: native-shell/setup-nsh@v1
         with:
           version: v0.9.0
-      - run: sudo apt-get update && sudo apt-get install -y libgtk-4-dev libssl-dev pkg-config clang llvm lld
+      - run: sudo apt-get update -o Dir::Etc::sourcelist=sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=- && sudo apt-get install -y libgtk-4-dev libssl-dev pkg-config clang llvm lld
       - run: cargo install wasm-bindgen-cli --version 0.2.130 --locked --root .local/tooling
       - run: python3 tools/package_web.py
       - uses: actions/upload-artifact@v4
@@ -86,7 +86,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android
-      - run: sudo apt-get update && sudo apt-get install -y libgtk-4-dev libssl-dev pkg-config
+      - run: sudo apt-get update -o Dir::Etc::sourcelist=sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=- && sudo apt-get install -y libgtk-4-dev libssl-dev pkg-config
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

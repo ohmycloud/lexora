@@ -3157,6 +3157,7 @@ dependencies = [
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
+ "windows 0.101.0",
 ]
 
 [[package]]
