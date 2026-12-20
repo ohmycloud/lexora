@@ -31,8 +31,8 @@
     "macos_swift_rpath": "/usr/lib/swift",
     "native_startup": "passed; existing 86243-word dictionary and five saved words retained",
     "manual_popup": "toolbar handler responds; separate non-activating window not visually verified by automation",
-    "books_selection": "double-click creates a real selection; capture and popup acceptance blocked by authorization",
-    "authorization": "existing system Lexora toggle is on, but updated preview process reports not authorized; awaiting user confirmation to refresh the grant",
+    "books_selection": "common selection confirmed by highlight and native lookup menu; automated observation did not confirm the independent popup; awaiting user visual confirmation",
+    "authorization": "restored with user authorization: quit app, remove stale Lexora grant, add /Applications/Lexora.app in Device Control and Data Access, relaunch; automatic capture can now be enabled",
     "ci": {
       "url": "https://github.com/ohmycloud/lexora/actions/runs/50584089914",
       "source_commit": "54ee02cc9617b888cd4edb6feaaf08a3248f7ce6",
@@ -55,6 +55,16 @@
           "conclusion": "success"
         }
       ]
+    },
+    "installed_app": {
+      "path": "/Applications/Lexora.app",
+      "build": 5,
+      "binary_sha256": "57823dce807aadde18eadc5b9a7b9481b1a4bda04f4dfefae966e9fdf3226829",
+      "matches_packaged_binary": true
+    },
+    "current_session": {
+      "automatic_capture": "enabled",
+      "global_shortcut": "disabled"
     }
   },
   "publication": "deferred by owner; no release or store submission"

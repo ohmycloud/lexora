@@ -21,7 +21,7 @@
 | `lexora-0.1.0-ios-simulator-arm64-preview.zip` | 13.4 MiB | Apple Silicon iOS 模拟器应用与许可清单 |
 | `lexora-dictionary-20261201-multi.zip` | 51.8 MiB | 86,243 词 / 125,458 义项的 SQLite 完整词库、来源与质量报告 |
 
-`manifest.json` 按产物分别记录构建号、应用源码提交、包大小和 SHA-256，`SHA256SUMS` 记录四个归档校验值。macOS 本轮为 build 5，源码 `54ee02c`，补充 Books / WebKit 选区读取、手动浮窗焦点和当前系统授权说明；Books 自动弹窗尚待刷新开发预览授权后验收。Web / iOS 保留 build 4、源码 `08b1b02`，词库包不变。跨应用取词需系统授权，普通单击不会建立选区；整句翻译需登录已配置 Provider 的服务器并主动触发。macOS 归档解压后的严格签名校验通过。详见 [验证记录](validation.md)、[本机 build 5 交付记录](reports/local-delivery-build5.json) 和 [build 4 历史交付记录](reports/local-delivery-build4.json)。
+`manifest.json` 按产物分别记录构建号、应用源码提交、包大小和 SHA-256，`SHA256SUMS` 记录四个归档校验值。macOS 本轮为 build 5，源码 `54ee02c`，补充 Books / WebKit 选区读取、手动浮窗焦点和当前系统授权说明；开发预览授权已通过重新添加已安装应用恢复，Books 自动弹窗的实际显示仍待验收。Web / iOS 保留 build 4、源码 `08b1b02`，词库包不变。跨应用取词需系统授权，普通单击不会建立选区；整句翻译需登录已配置 Provider 的服务器并主动触发。macOS 归档解压后的严格签名校验通过。详见 [验证记录](validation.md)、[本机 build 5 交付记录](reports/local-delivery-build5.json) 和 [build 4 历史交付记录](reports/local-delivery-build4.json)。
 
 ## 六端 CI 预览下载
 
