@@ -1,0 +1,61 @@
+{
+  "version": "0.1.0",
+  "build": 5,
+  "source_commit": "54ee02cc9617b888cd4edb6feaaf08a3248f7ce6",
+  "artifacts": [
+    {
+      "file": "lexora-0.1.0-macos-arm64-preview.zip",
+      "bytes": 12345666,
+      "sha256": "332097e3811f337f997523e2876edbb24662f485337c18d4fa4c3c0a16f05c92",
+      "version": "0.1.0",
+      "build": 5,
+      "source_commit": "54ee02cc9617b888cd4edb6feaaf08a3248f7ce6",
+      "platform": "macos-arm64"
+    }
+  ],
+  "unchanged_platforms": {
+    "web": 4,
+    "ios-simulator-arm64": 4,
+    "dictionary": "20261201-multi"
+  },
+  "validation": {
+    "workspace_tests_passed": 47,
+    "workspace_tests_ignored": 2,
+    "postgres_tests_rerun": false,
+    "new_selection_regressions": 3,
+    "clippy": "passed with -D warnings",
+    "documentation": "passed",
+    "archives": "CRC, embedded metadata, SHA-256 verified",
+    "macos_signature": "codesign --verify --deep --strict passed after archive extraction",
+    "macos_architecture": "arm64",
+    "macos_swift_rpath": "/usr/lib/swift",
+    "native_startup": "passed; existing 86243-word dictionary and five saved words retained",
+    "manual_popup": "toolbar handler responds; separate non-activating window not visually verified by automation",
+    "books_selection": "double-click creates a real selection; capture and popup acceptance blocked by authorization",
+    "authorization": "existing system Lexora toggle is on, but updated preview process reports not authorized; awaiting user confirmation to refresh the grant",
+    "ci": {
+      "url": "https://github.com/ohmycloud/lexora/actions/runs/50584089914",
+      "source_commit": "54ee02cc9617b888cd4edb6feaaf08a3248f7ce6",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "name": "wasm",
+          "conclusion": "success"
+        },
+        {
+          "name": "native (macos-15-intel)",
+          "conclusion": "success"
+        },
+        {
+          "name": "native (ubuntu-24.04)",
+          "conclusion": "success"
+        },
+        {
+          "name": "native (windows-latest)",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "publication": "deferred by owner; no release or store submission"
+}

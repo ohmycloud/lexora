@@ -1,6 +1,6 @@
 # 验证记录
 
-更新：2026-12-19。环境为 Apple Silicon macOS、Rust 1.100.1、NSH CLI / crates 0.9.0、Laravel Rust 0.4.0。用户已选择暂不发布；下列产物均为开发预览。
+更新：2026-12-20。环境为 Apple Silicon macOS、Rust 1.100.1、NSH CLI / crates 0.9.0、Laravel Rust 0.4.0。用户已选择暂不发布；下列产物均为开发预览。
 
 ## 自动化检查
 
@@ -8,16 +8,26 @@
 | --- | --- |
 | `cargo fmt --all -- --check` | 通过 |
 | `cargo clippy --workspace --all-targets --all-features --locked -- -D warnings` | 通过 |
-| `cargo test --workspace --locked` | 44 项通过；2 项需要 PostgreSQL 的测试默认忽略，已另行运行 |
+| `cargo test --workspace --locked` | 47 项通过；2 项需要 PostgreSQL 的测试本轮未重跑（build 4 已另行运行） |
 | `cargo test -p lexora-server --test cloud -- --include-ignored` | 独立 PostgreSQL 上 3 项通过 |
 | `cargo doc --workspace --no-deps --locked` | 通过 |
-| Web WASM / macOS / iOS Simulator 打包 | 本机 build 4 构建、归档与校验通过；iOS 仅历史 build 2 完成安装与启动验证 |
+| Web WASM / macOS / iOS Simulator 打包 | macOS 本轮更新至 build 5；Web / iOS 保留 build 4；iOS 仅历史 build 2 完成安装与启动验证 |
 | 完整 SQLite 校验、词形 / 中文 / 简繁检索 | 通过；86,243 词头、125,458 个去重义项 |
 | 常用词覆盖样本 | 100 个样本全部可检索；不代表所有日常词汇完整覆盖 |
 
 回归覆盖源与义项身份、独立来源署名、旧收藏快照、数据库重开和迁移、未来版本保护、失败导入不破坏现用词库、FSRS 评分重放、备份篡改与合并、损坏恢复、并发保存、同步幂等与删除墓碑、跨设备创建时间和评分收敛。11 项 NSH Headless 交互测试覆盖真实界面的搜索、中文笔记、按义项收藏、重新打开、窄屏导航、复习计划、仅英文释义的标题/生词本、失败保存后的草稿保留与重试，以及取词浮窗与翻译响应隔离。
 
 服务端测试包含实际 HTTP 路由与中间件、认证与账号隔离、空字符串及私人笔记空白保留、事件重试冲突、账号删除级联、分页边界、并发首次迁移，以及本地模拟 AI Provider 与重定向拒绝。Laravel Rust 从 0.1.6 升级到 0.4.0 后已重跑这些检查。
+
+## Build 5 Books / WebKit 选区读取
+
+- macOS 原先只检查焦点元素的 `AXSelectedText`，会遗漏焦点容器之外的网页文本选区。现在支持整数选区范围与 WebKit 的 `AXSelectedTextMarkerRange`，先查焦点、鼠标命中元素及其父级，再有限查找前台窗口的后代节点。
+- 查找限制为 96 个节点、10 层和 180 毫秒预算，单次 AX IPC 超时为 25 毫秒；在途调用可能略超出总预算。仅检查前台应用，跳过词间自身与受保护子树，不读取整本书或普通剪贴板。
+- 新增 3 项回归测试，覆盖容器内选区、受保护子树、时间 / 深度 / 节点上限。修复前仅检查根节点的版本无法通过容器选区用例，修复后通过。工作区 47 项测试、严格 Clippy 与文档构建通过；2 项 PostgreSQL 用例本轮未重跑。
+- 手动点击「取词」时请求浮窗键盘焦点；自动划词保持来源应用焦点。读取成功后主窗口显示字符数，设置明确提示双击单词或拖动选区、每次启动需重新开启系统划词。
+- 原生 Books 中已确认双击可建立真实单词选区。更新预览后，系统设置的 Lexora 授权开关仍为开启，但新进程的 AX 授权检查返回未授权，自动划词未能启用；已请求用户确认刷新该授权。**Books 自动弹窗仍待授权后验收，不能据单元测试记为实际通过。**
+- 源码 `54ee02c` 的 [Rust checks](https://github.com/ohmycloud/lexora/actions/runs/50584089914) 四项任务全部通过：Intel macOS、Windows、Linux 与 WASM。macOS ARM build 5 已打包并完成 CRC、SHA-256、内嵌构建元数据、Swift 运行时路径和解压后严格签名校验。主窗口启动、86,243 词库与既有 5 条收藏正常；界面自动化仍未选中独立非激活浮窗，不将其视觉验收记为通过。
+- 见 [本机 build 5 交付记录](reports/local-delivery-build5.json)。Web / iOS 仍为 build 4，不将其标为 build 5。正式发布仍暂缓。
 
 ## Build 4 取词与划词翻译
 
