@@ -133,6 +133,8 @@ pub(crate) fn mount(model: &Model) {
 
 impl Model {
     pub fn open_lookup(&self) {
+        self.message
+            .set("取词窗口已打开，可输入文字或读取选区。".into());
         self.lookup.anchor.set(None);
         let text = self.lookup.query.get();
         self.show_lookup(&text, Origin::Manual);
@@ -340,7 +342,7 @@ impl Model {
     #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
     fn ensure_capture(&self) -> Result<(), String> {
         if !capture::permission_ready() {
-            return Err("请先在系统设置中授予词间辅助功能权限，然后重新启用取词。".into());
+            return Err("请先在系统设置中授予词间系统取词权限，然后重新启用取词。更新后开关已开却仍提示时，请关闭再开启该授权，并重启应用。".into());
         }
         let mut worker = self.lookup.capture.borrow_mut();
         if worker.is_none() {
@@ -419,6 +421,10 @@ impl Model {
         }
         match event.result {
             Ok(Some(text)) => {
+                self.message.set(format!(
+                    "已读取系统文字 · {} 字符",
+                    text.text.chars().count()
+                ));
                 self.lookup.anchor.set(text.anchor);
                 self.show_lookup(&text.text, text.origin);
                 self.lookup.result.update(|r| {

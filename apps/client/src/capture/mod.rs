@@ -8,6 +8,8 @@ pub(crate) use worker::CaptureClient;
 mod linux;
 #[cfg(target_os = "macos")]
 mod macos;
+#[cfg(any(test, target_os = "macos"))]
+mod selection;
 #[cfg(target_os = "windows")]
 mod windows;
 

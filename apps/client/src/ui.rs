@@ -354,8 +354,16 @@ fn lookup_window(model: Model) -> AnyElement {
                 }
             })
             .content(move || {
-                *model.lookup.popup.borrow_mut() = Some(desktop::current_window());
+                let window = desktop::current_window();
+                *model.lookup.popup.borrow_mut() = Some(window.clone());
                 model.position_lookup_window();
+                // Opening from the toolbar is an explicit request to type into this window.
+                // Automatic captures keep the source app's keyboard focus.
+                if untracked(|| model.lookup.result.get())
+                    .is_some_and(|r| r.origin == crate::capture::Origin::Manual)
+                {
+                    window.focus();
+                }
                 lookup_card(model.clone())
             })
             .into_element()
@@ -1322,7 +1330,7 @@ fn settings_page(model: Model) -> AnyElement {
         let status = model.clone();
         content = content
             .child(text("取词与划词翻译").text_size(px(23.0)))
-            .child(caption("快捷键读取其他应用中的选区；macOS 和 Windows 在没有选区时尝试读取鼠标下的词。自动划词仅在本次会话启用，不读取普通剪贴板、不自动联网。部分应用或受保护内容无法读取。", p))
+            .child(caption("在其他应用中双击单词或拖动选中文字，松开鼠标后显示释义。普通单击不会建立选区。快捷键读取选区；macOS 和 Windows 无选区时尝试鼠标取词。系统划词每次启动需重新开启，不读取普通剪贴板、不自动联网。部分应用或受保护内容无法读取。", p))
             .child(text(move || format!("快捷键：{} · 系统划词：{}", if status.lookup.shortcut.get() { "已启用" } else { "已停用" }, if status.lookup.automatic.get() { "已开启" } else { "已关闭" })))
             .child(action("启用 Ctrl+Alt+D 取词快捷键", p, move || {
                 enable.enable_shortcut()
@@ -1334,7 +1342,7 @@ fn settings_page(model: Model) -> AnyElement {
         #[cfg(target_os = "macos")]
         {
             let message = model.message;
-            content = content.child(caption("macOS 需要在系统设置 → 隐私与安全性 → 辅助功能中允许词间。授权后重新开启系统划词。", p))
+            content = content.child(caption("macOS：在系统设置 → 隐私与安全性中允许词间控制与读取其他应用。此项在当前系统显示为 Device Control and Data Access（设备控制和数据访问），其他版本可能位于辅助功能。授权后重新开启系统划词。更新应用后若仍提示缺少权限，请关闭再开启词间的授权开关，并重启应用。", p))
                 .child(action("申请系统取词权限", p, move || {
                     let granted = crate::capture::request_permission();
                     message.set(if granted { "辅助功能权限已就绪。" } else { "请在系统设置中允许词间，然后重新启用取词。" }.into());
