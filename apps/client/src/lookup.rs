@@ -60,9 +60,30 @@ pub(crate) struct ResultView {
     pub from_automatic: bool,
 }
 
+/// The toolbar never owns the source application's keyboard focus.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Surface {
+    Hidden,
+    Toolbar,
+    Preview,
+    Pinned,
+    Editor,
+}
+impl Surface {
+    pub fn toolbar(self) -> bool {
+        matches!(self, Self::Toolbar | Self::Preview)
+    }
+    pub fn detail(self) -> bool {
+        matches!(self, Self::Preview | Self::Pinned | Self::Editor)
+    }
+}
+
 #[derive(Clone)]
 pub(crate) struct Lookup {
-    pub open: Signal<bool>,
+    pub surface: Signal<Surface>,
+    pub hovering: Signal<bool>,
+    pub selection_cleared: Signal<bool>,
+    pub menu_open: Signal<bool>,
     pub query: Signal<String>,
     pub result: Signal<Option<ResultView>>,
     #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
@@ -74,6 +95,8 @@ pub(crate) struct Lookup {
     pub selected_reading: Signal<String>,
     pub main: Rc<RefCell<Option<WindowRef>>>,
     pub popup: Rc<RefCell<Option<WindowRef>>>,
+    pub toolbar: Rc<RefCell<Option<WindowRef>>>,
+    hover_epoch: Rc<std::cell::Cell<u64>>,
     #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
     pub capture: Rc<RefCell<Option<capture::CaptureClient>>>,
     #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
@@ -83,7 +106,10 @@ pub(crate) struct Lookup {
 impl Lookup {
     pub fn new() -> Self {
         Self {
-            open: signal(false),
+            surface: signal(Surface::Hidden),
+            hovering: signal(false),
+            selection_cleared: signal(false),
+            menu_open: signal(false),
             query: signal(String::new()),
             result: signal(None),
             #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
@@ -95,6 +121,8 @@ impl Lookup {
             selected_reading: signal(String::new()),
             main: Rc::new(RefCell::new(None)),
             popup: Rc::new(RefCell::new(None)),
+            toolbar: Rc::new(RefCell::new(None)),
+            hover_epoch: Rc::new(std::cell::Cell::new(0)),
             #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
             capture: Rc::new(RefCell::new(None)),
             #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
@@ -110,9 +138,51 @@ impl Lookup {
         next
     }
 
+    pub fn expand(&self) {
+        if self.surface.get() == Surface::Toolbar {
+            self.surface.set(Surface::Preview);
+        }
+    }
+
+    pub fn pointer_enter(&self) {
+        self.hover_epoch.set(self.hover_epoch.get().wrapping_add(1));
+        self.hovering.set(true);
+    }
+
+    pub fn pointer_leave(&self) {
+        self.hovering.set(false);
+        let ticket = self.hover_epoch.get().wrapping_add(1);
+        self.hover_epoch.set(ticket);
+        let lookup = self.clone();
+        set_timeout(std::time::Duration::from_millis(350), move || {
+            if lookup.hover_epoch.get() == ticket
+                && !lookup.hovering.get()
+                && !lookup.menu_open.get()
+                && lookup.surface.get() != Surface::Pinned
+            {
+                if lookup.selection_cleared.get() {
+                    lookup.close();
+                } else if lookup.surface.get() == Surface::Preview {
+                    lookup.surface.set(Surface::Toolbar);
+                }
+            }
+        });
+    }
+
+    pub fn toggle_pin(&self) {
+        self.surface.set(if self.surface.get() == Surface::Pinned {
+            Surface::Preview
+        } else {
+            Surface::Pinned
+        });
+    }
+
     pub fn close(&self) {
         self.invalidate();
-        self.open.set(false);
+        self.surface.set(Surface::Hidden);
+        self.hovering.set(false);
+        self.menu_open.set(false);
+        self.hover_epoch.set(self.hover_epoch.get().wrapping_add(1));
     }
 }
 
@@ -150,7 +220,8 @@ impl Model {
 
     pub fn show_lookup(&self, raw: &str, origin: Origin) {
         self.lookup.invalidate();
-        self.lookup.open.set(true);
+        self.lookup.surface.set(Surface::Editor);
+        self.lookup.selection_cleared.set(false);
         self.lookup
             .query
             .set(raw.chars().take(capture::MAX_CHARS + 1).collect());
@@ -276,7 +347,7 @@ impl Model {
                 Ok(translated)
             }
             .await;
-            if !model.lookup.open.get()
+            if model.lookup.surface.get() == Surface::Hidden
                 || model.lookup.epoch.get() != ticket
                 || model.session.get().as_ref() != Some(&session)
             {
@@ -310,8 +381,27 @@ impl Model {
 
     pub fn lookup_settings(&self) {
         self.lookup.close();
+        self.capture_settings.set(false);
         self.page.set(Page::Settings);
         self.show_main_window();
+    }
+
+    pub fn open_capture_settings(&self) {
+        self.lookup.close();
+        self.capture_settings.set(true);
+        self.page.set(Page::Settings);
+        self.show_main_window();
+    }
+
+    /// Automatic selection only offers the toolbar; expanding it is a local action.
+    pub fn offer_selection(&self, text: &str, origin: Origin, anchor: Option<(f32, f32)>) {
+        if self.lookup.surface.get() == Surface::Pinned {
+            return;
+        }
+        self.lookup.anchor.set(anchor);
+        self.show_lookup(text, origin);
+        self.lookup.surface.set(Surface::Toolbar);
+        self.position_lookup_window();
     }
 
     fn show_main_window(&self) {
@@ -326,14 +416,21 @@ impl Model {
         let reading = self.reading.get();
         let selected = capture::utf16_slice(&reading, start, end).unwrap_or_default();
         self.lookup.selected_reading.set(selected.to_owned());
+        if self.lookup.surface.get() == Surface::Pinned {
+            return;
+        }
         let ticket = self.lookup.invalidate();
-        if !selected.trim().is_empty() {
+        if selected.trim().is_empty() {
+            self.lookup.selection_cleared.set(true);
+            if !self.lookup.hovering.get() && !self.lookup.menu_open.get() {
+                self.lookup.close();
+            }
+        } else {
             let model = self.clone();
             let selected = selected.to_owned();
             set_timeout(std::time::Duration::from_millis(250), move || {
                 if model.lookup.epoch.get() == ticket {
-                    model.lookup.anchor.set(None);
-                    model.show_lookup(&selected, Origin::Reading);
+                    model.offer_selection(&selected, Origin::Reading, None);
                 }
             });
         }
@@ -387,10 +484,12 @@ impl Model {
                 .automatic
                 .store(enabled, std::sync::atomic::Ordering::Relaxed);
         }
-        self.lookup.close();
+        if self.lookup.surface.get() != Surface::Pinned {
+            self.lookup.close();
+        }
         self.message.set(
             if enabled {
-                "已开启系统划词：选中文字后显示本地释义。联网翻译仍需点击。"
+                "已开启系统划词：选中文字后显示工具条，悬停搜索图标查看释义。"
             } else {
                 "已关闭系统划词。"
             }
@@ -419,14 +518,21 @@ impl Model {
         if event.ticket.is_none() && !self.lookup.automatic.get() {
             return;
         }
+        if event.ticket.is_none() && self.lookup.surface.get() == Surface::Pinned {
+            return;
+        }
         match event.result {
             Ok(Some(text)) => {
                 self.message.set(format!(
                     "已读取系统文字 · {} 字符",
                     text.text.chars().count()
                 ));
-                self.lookup.anchor.set(text.anchor);
-                self.show_lookup(&text.text, text.origin);
+                if event.ticket.is_none() {
+                    self.offer_selection(&text.text, text.origin, text.anchor);
+                } else {
+                    self.lookup.anchor.set(text.anchor);
+                    self.show_lookup(&text.text, text.origin);
+                }
                 self.lookup.result.update(|r| {
                     if let Some(r) = r {
                         r.from_automatic = event.ticket.is_none();
@@ -435,7 +541,11 @@ impl Model {
                 self.position_lookup_window();
             }
             Ok(None) => {
-                if self.lookup.result.get().is_some_and(|r| r.from_automatic) {
+                self.lookup.selection_cleared.set(true);
+                if !self.lookup.hovering.get()
+                    && !self.lookup.menu_open.get()
+                    && self.lookup.result.get().is_some_and(|r| r.from_automatic)
+                {
                     self.lookup.close();
                 }
             }
@@ -456,34 +566,101 @@ impl Model {
 
     pub fn position_lookup_window(&self) {
         use nsh_core::desktop::WindowFrame;
-        let Some((mut x, mut y)) = self.lookup.anchor.get() else {
+        // Pinned windows retain their position even when the source selection changes.
+        if self.lookup.surface.get() == Surface::Pinned {
+            return;
+        }
+        let anchor = self.lookup.anchor.get().or_else(|| {
+            if self.lookup.surface.get() == Surface::Editor {
+                return None;
+            }
+            let main = self.lookup.main.borrow();
+            let bounds = main.as_ref()?.state()?.bounds;
+            Some((
+                bounds.origin.x.0 + bounds.size.width.0 * 0.6,
+                bounds.origin.y.0 + bounds.size.height.0 * 0.5,
+            ))
+        });
+        let Some(anchor) = anchor else {
             return;
         };
-        x += 12.0;
-        y += 14.0;
-        if let Some(display) = desktop::displays().into_iter().find(|d| {
-            let b = d.bounds;
-            x >= b.origin.x.0
-                && x < b.origin.x.0 + b.size.width.0
-                && y >= b.origin.y.0
-                && y < b.origin.y.0 + b.size.height.0
-        }) {
-            let b = display.visible_bounds;
-            x = x.clamp(
-                b.origin.x.0 + 8.0,
-                (b.origin.x.0 + b.size.width.0 - 428.0).max(b.origin.x.0 + 8.0),
-            );
-            y = y.clamp(
-                b.origin.y.0 + 8.0,
-                (b.origin.y.0 + b.size.height.0 - 628.0).max(b.origin.y.0 + 8.0),
+        let visible = desktop::displays()
+            .into_iter()
+            .find(|d| {
+                let b = d.bounds;
+                anchor.0 >= b.origin.x.0
+                    && anchor.0 < b.origin.x.0 + b.size.width.0
+                    && anchor.1 >= b.origin.y.0
+                    && anchor.1 < b.origin.y.0 + b.size.height.0
+            })
+            .map(|d| {
+                let b = d.visible_bounds;
+                (b.origin.x.0, b.origin.y.0, b.size.width.0, b.size.height.0)
+            })
+            .unwrap_or((0.0, 0.0, 1440.0, 900.0));
+        let (toolbar, mut detail) = popup_positions(anchor, visible);
+        if self.lookup.surface.get() == Surface::Editor {
+            detail.1 = detail.1.clamp(
+                visible.1 + 8.0,
+                (visible.1 + visible.3 - 628.0).max(visible.1 + 8.0),
             );
         }
-        if let Some(window) = self.lookup.popup.borrow().as_ref() {
-            window.set_bounds(WindowFrame {
-                x: Some(px(x)),
-                y: Some(px(y)),
-                ..Default::default()
-            });
+        for (window, (x, y)) in [
+            (&self.lookup.toolbar, toolbar),
+            (&self.lookup.popup, detail),
+        ] {
+            if let Some(window) = window.borrow().as_ref() {
+                window.set_bounds(WindowFrame {
+                    x: Some(px(x)),
+                    y: Some(px(y)),
+                    ..Default::default()
+                });
+            }
         }
+    }
+}
+
+/// Place the card above the toolbar when possible, otherwise below it; never overlap it.
+fn popup_positions(anchor: (f32, f32), display: (f32, f32, f32, f32)) -> ((f32, f32), (f32, f32)) {
+    let (left, top, width, height) = display;
+    let clamp = |v: f32, min: f32, max: f32| v.clamp(min, max.max(min));
+    let tx = clamp(anchor.0, left + 8.0, left + width - 96.0);
+    let ty = clamp(anchor.1 + 8.0, top + 8.0, top + height - 54.0);
+    let x = clamp(tx, left + 8.0, left + width - 428.0);
+    let above = ty - top >= top + height - ty - 46.0;
+    let y = if above { ty - 468.0 } else { ty + 54.0 };
+    // At middle screen heights, move the toolbar to keep a traversable gap to the card.
+    let y = clamp(y, top + 8.0, top + height - 468.0);
+    let ty = if above {
+        ty.max(y + 468.0)
+    } else {
+        ty.min(y - 54.0)
+    };
+    ((tx, ty), (x, y))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn popups_fit_negative_origin_displays_and_do_not_cover_each_other() {
+        for anchor in [
+            (-1599.0, -199.0),
+            (-800.0, 100.0),
+            (-800.0, 250.0),
+            (-1.0, 699.0),
+        ] {
+            let (t, d) = popup_positions(anchor, (-1600.0, -200.0, 1600.0, 900.0));
+            assert!(t.0 >= -1592.0 && t.0 + 88.0 <= -8.0);
+            assert!(d.0 >= -1592.0 && d.0 + 420.0 <= -8.0);
+            assert!(t.1 >= -192.0 && t.1 + 46.0 <= 692.0);
+            assert!(d.1 >= -192.0 && d.1 + 460.0 <= 692.0);
+            assert!(d.1 + 460.0 <= t.1 || t.1 + 46.0 <= d.1);
+        }
+    }
+    #[test]
+    fn translation_direction_is_automatic_for_english_and_chinese() {
+        assert_eq!(Target::for_text("chip"), Target::Chinese);
+        assert_eq!(Target::for_text("芯片"), Target::English);
     }
 }

@@ -35,6 +35,61 @@ fn start_with_network(
 }
 
 #[test]
+fn selection_toolbar_expands_on_hover_and_pin_preserves_the_word() {
+    let dir = tempfile::tempdir().unwrap();
+    let network = std::sync::Arc::new(nsh_testing::StubNetwork::default());
+    let mut app = start_with_network(1280.0, dir.path(), Some(network.clone()));
+    app.press("label:设置").unwrap();
+    app.type_text("id:reading", "running").unwrap();
+    app.press_key("mod+a").unwrap();
+    app.wait_for("label:悬停查词").unwrap();
+    assert!(app.window_state("selection-toolbar").unwrap().is_some());
+    assert!(app.window_state("selection-translation").unwrap().is_none());
+    app.hover("label:悬停查词").unwrap();
+    app.wait_for("label:带入词典 · run").unwrap();
+    app.wait_for("text:英汉互译").unwrap();
+    app.hover("id:selection-definition-card").unwrap();
+    app.wait(std::time::Duration::from_millis(450)).unwrap();
+    assert!(app.window_state("selection-translation").unwrap().is_some());
+    app.hover("id:reading").unwrap();
+    app.wait_for_gone("label:固定释义浮窗", std::time::Duration::from_secs(2))
+        .unwrap();
+    assert!(app.window_state("selection-toolbar").unwrap().is_some());
+    app.hover("label:悬停查词").unwrap();
+    app.wait_for("label:固定释义浮窗").unwrap();
+    let light = app
+        .screen()
+        .view_style("id:selection-definition-card")
+        .unwrap()
+        .unwrap()
+        .background_color;
+    app.press("label:切换主题").unwrap();
+    let dark = app
+        .screen()
+        .view_style("id:selection-definition-card")
+        .unwrap()
+        .unwrap()
+        .background_color;
+    assert_ne!(light, dark, "the popup must follow the main theme");
+    app.press("label:固定释义浮窗").unwrap();
+    app.hover("id:reading").unwrap();
+    app.type_text("id:reading", "context").unwrap();
+    app.press_key("mod+a").unwrap();
+    app.wait_for("label:取消固定释义浮窗").unwrap();
+    assert!(app.screen().texts().contains(&"running"));
+    assert!(network.requests().is_empty());
+    app.press("label:更多取词选项").unwrap();
+    app.choose_menu_item("更多设置").unwrap();
+    app.wait_for("text:取词与划词翻译").unwrap();
+    app.wait_for("label:返回全部设置").unwrap();
+    assert!(app.window_state("selection-translation").unwrap().is_none());
+    assert!(app.screen().input_text("id:search").unwrap().is_none());
+    assert!(app.screen().input_text("id:server").unwrap().is_none());
+    app.press("label:返回全部设置").unwrap();
+    app.wait_for("id:server").unwrap();
+}
+
+#[test]
 fn explicit_clipboard_lookup_opens_a_separate_panel_and_preserves_notes() {
     let dir = tempfile::tempdir().unwrap();
     let network = std::sync::Arc::new(nsh_testing::StubNetwork::default());
@@ -84,11 +139,10 @@ fn reader_selection_uses_the_real_selection_event_and_explains_missing_service()
     app.press("label:设置").unwrap();
     app.type_text("id:reading", "😀 Run this program.").unwrap();
     app.press_key("mod+a").unwrap();
+    app.wait_for("label:悬停查词").unwrap();
+    app.press("label:悬停查词").unwrap();
     app.wait_for("label:关闭取词浮窗").unwrap();
-    assert_eq!(
-        app.screen().input_text("id:captured-text").unwrap(),
-        Some("😀 Run this program.")
-    );
+    assert!(app.screen().texts().contains(&"😀 Run this program."));
     app.press("label:联网翻译所选文字").unwrap();
     app.wait_for("text:整句翻译需要登录已配置翻译服务的服务器。可在设置中登录后重试。")
         .unwrap();

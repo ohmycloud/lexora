@@ -182,6 +182,9 @@ fn navigation(model: Model, target: Page) -> AnyElement {
             if target == Page::Review {
                 model.refresh_learning();
             }
+            if target == Page::Settings {
+                model.capture_settings.set(false);
+            }
             model.page.set(target);
             model.mobile_detail.set(false);
         })
@@ -332,58 +335,229 @@ pub(crate) fn shell(model: Model) -> impl IntoElement {
         .child(lookup_window(popup))
 }
 
+const SEARCH_ICON: &str = r#"<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/>"#;
+const MORE_ICON: &str = r#"<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>"#;
+const PIN_ICON: &str = r#"<path d="m16 3 5 5-4 2-3 6-2-2-6 7 4-9-2-2 6-3Z"/>"#;
+const CLOSE_ICON: &str = r#"<path d="m6 6 12 12M18 6 6 18"/>"#;
+
+fn lookup_icon(
+    label: &str,
+    path: &str,
+    p: Palette,
+    press: impl Fn() + 'static,
+) -> nsh_core::element::View {
+    let markup = format!(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">{path}</svg>"#
+    );
+    view()
+        .role(AccessibilityRole::Button)
+        .label(label.to_owned())
+        .tooltip(text(label.to_owned()))
+        .w(px(36.0))
+        .h(px(36.0))
+        .rounded_lg()
+        .items_center()
+        .justify_center()
+        .cursor_pointer()
+        .window_drag(false)
+        .text_color(move || p.green())
+        .hover(move |s| s.bg(p.sage()))
+        .focus_visible(move |s| s.border_2().border_color(p.green()))
+        .on_press(press)
+        .child(
+            svg(nsh_core::element::ImageSrc::svg_markup(&markup))
+                .w(px(19.0))
+                .h(px(19.0)),
+        )
+}
+
+fn lookup_more(model: Model) {
+    use nsh_core::element::desktop::{self, MenuItem};
+    if !os().is_desktop() {
+        model.lookup.menu_open.set(!model.lookup.menu_open.get());
+        return;
+    }
+    let settings = model.clone();
+    let mut items = Vec::new();
+    #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
+    {
+        let toggle = model.clone();
+        items.push(
+            MenuItem::new("划词")
+                .checked(model.lookup.automatic.get())
+                .on_select(move || toggle.toggle_automatic_capture()),
+        );
+        items.push(MenuItem::separator());
+    }
+    items.push(MenuItem::new("更多设置").on_select(move || settings.open_capture_settings()));
+    model.lookup.menu_open.set(true);
+    let answer = desktop::popup_menu(items);
+    spawn(async move {
+        let _ = answer.await;
+        model.lookup.menu_open.set(false);
+        if !model.lookup.hovering.get() {
+            model.lookup.pointer_leave();
+        }
+    });
+}
+
+fn inline_lookup_menu(model: Model, p: Palette) -> AnyElement {
+    let open = model.lookup.menu_open;
+    when(
+        move || !os().is_desktop() && open.get(),
+        move || {
+            let settings = model.clone();
+            view()
+                .p_2()
+                .rounded_lg()
+                .bg(move || p.card())
+                .border_1()
+                .border_color(move || p.line())
+                .child(action("更多设置", p, move || {
+                    settings.open_capture_settings()
+                }))
+        },
+    )
+    .into_element()
+}
+
+fn selection_toolbar(model: Model) -> AnyElement {
+    let p = Palette(model.night);
+    let enter = model.lookup.clone();
+    let leave = model.lookup.clone();
+    let search = model.lookup.clone();
+    let hover = model.lookup.clone();
+    let more = model.clone();
+    view()
+        .test_id("selection-toolbar-card")
+        .flex_row()
+        .items_center()
+        .justify_center()
+        .gap_1()
+        .p_1()
+        .rounded_lg()
+        .border_1()
+        .border_color(move || p.line())
+        .bg(move || p.paper())
+        .text_color(move || p.green())
+        .on_mouse_enter(move |_: &nsh_core::MouseEvent| enter.pointer_enter())
+        .on_mouse_leave(move |_: &nsh_core::MouseEvent| leave.pointer_leave())
+        .child(
+            lookup_icon("悬停查词", SEARCH_ICON, p, move || search.expand())
+                .on_mouse_enter(move |_: &nsh_core::MouseEvent| hover.expand()),
+        )
+        .child(view().w(px(1.0)).h(px(20.0)).bg(move || p.line()))
+        .child(lookup_icon("更多取词选项", MORE_ICON, p, move || {
+            lookup_more(more.clone())
+        }))
+        .child(inline_lookup_menu(model, p))
+        .into_element()
+}
+
 fn lookup_window(model: Model) -> AnyElement {
-    let open = model.lookup.open;
+    use crate::lookup::Surface;
+    let surface = model.lookup.surface;
     if os().is_desktop() {
         use nsh_core::element::desktop;
-        let close = model.clone();
+        let toolbar_model = model.clone();
+        let toolbar_close = model.clone();
+        let detail_close = model.clone();
         let mut attributes = nsh_core::desktop::WindowAttributes::default();
         attributes.activate = Some(false);
         attributes.focusable = Some(true);
         attributes.close_on_blur = Some(false);
-        desktop::window()
-            .id("selection-translation")
-            .kind(nsh_core::desktop::WindowKind::Popup)
-            .title("词间 · 取词翻译")
-            .default_size(size(px(420.0), px(620.0)))
-            .attributes(attributes)
-            .open(move || open.get())
-            .on_open_change(move |event| {
-                if !event.open {
-                    close.lookup.close();
-                }
-            })
-            .content(move || {
-                let window = desktop::current_window();
-                *model.lookup.popup.borrow_mut() = Some(window.clone());
-                model.position_lookup_window();
-                // Opening from the toolbar is an explicit request to type into this window.
-                // Automatic captures keep the source app's keyboard focus.
-                if untracked(|| model.lookup.result.get())
-                    .is_some_and(|r| r.origin == crate::capture::Origin::Manual)
-                {
-                    window.focus();
-                }
-                lookup_card(model.clone())
-            })
+        attributes.close_on_escape = Some(true);
+        attributes.frame = Some(nsh_core::desktop::WindowFrameStyle::None);
+        attributes.resizable = Some(false);
+        view()
+            .child(
+                desktop::window()
+                    .id("selection-toolbar")
+                    .kind(nsh_core::desktop::WindowKind::Popup)
+                    .title("词间 · 划词工具条")
+                    .default_size(size(px(88.0), px(46.0)))
+                    .attributes(attributes.clone())
+                    .open(move || surface.get().toolbar())
+                    .on_open_change(move |event| {
+                        if !event.open && toolbar_close.lookup.surface.get().toolbar() {
+                            toolbar_close.lookup.close();
+                        }
+                    })
+                    .content(move || {
+                        *toolbar_model.lookup.toolbar.borrow_mut() =
+                            Some(desktop::current_window());
+                        toolbar_model.position_lookup_window();
+                        selection_toolbar(toolbar_model.clone())
+                    }),
+            )
+            .child(
+                desktop::window()
+                    .id("selection-translation")
+                    .kind(nsh_core::desktop::WindowKind::Panel)
+                    .title("词间 · 英汉互译")
+                    .default_size(size(px(420.0), px(460.0)))
+                    .attributes(attributes)
+                    .open(move || surface.get().detail())
+                    .on_open_change(move |event| {
+                        if !event.open && detail_close.lookup.surface.get().detail() {
+                            detail_close.lookup.close();
+                        }
+                    })
+                    .content(move || {
+                        let window = desktop::current_window();
+                        *model.lookup.popup.borrow_mut() = Some(window.clone());
+                        let editor = untracked(|| surface.get()) == Surface::Editor;
+                        let resize = window.clone();
+                        effect(move || {
+                            resize.set_bounds(nsh_core::desktop::WindowFrame {
+                                width: Some(px(420.0)),
+                                height: Some(px(if surface.get() == Surface::Editor {
+                                    620.0
+                                } else {
+                                    460.0
+                                })),
+                                ..Default::default()
+                            });
+                        });
+                        model.position_lookup_window();
+                        if editor {
+                            window.focus();
+                        }
+                        lookup_card(model.clone())
+                    }),
+            )
             .into_element()
     } else {
+        let toolbar_model = model.clone();
         when(
-            move || open.get(),
+            move || surface.get() != Surface::Hidden,
             move || {
+                let detail_model = model.clone();
+                let toolbar_model = toolbar_model.clone();
                 overlay()
                     .absolute()
                     .inset_0()
                     .p_4()
-                    .justify_center()
+                    .justify_end()
                     .items_center()
                     .child(
                         view()
                             .w_full()
                             .max_w(px(420.0))
-                            .h_full()
-                            .max_h(px(560.0))
-                            .child(lookup_card(model.clone())),
+                            .gap_2()
+                            .child(when(
+                                move || surface.get().detail(),
+                                move || {
+                                    view()
+                                        .h(px(560.0))
+                                        .max_h(window().height - px(100.0))
+                                        .child(lookup_card(detail_model.clone()))
+                                },
+                            ))
+                            .child(when(
+                                move || surface.get().toolbar(),
+                                move || selection_toolbar(toolbar_model.clone()),
+                            )),
                     )
             },
         )
@@ -392,49 +566,121 @@ fn lookup_window(model: Model) -> AnyElement {
 }
 
 fn lookup_card(model: Model) -> AnyElement {
-    use crate::lookup::{Target, Translation};
+    use crate::lookup::{Surface, Target, Translation};
     let p = Palette(model.night);
     let close = model.lookup.clone();
+    let enter = model.lookup.clone();
+    let leave = model.lookup.clone();
+    let pinned = model.lookup.clone();
+    let more = model.clone();
+    let surface = model.lookup.surface;
     let query = model.lookup.query;
     let changed = model.lookup.clone();
     let lookup = model.clone();
     let submit = model.clone();
     let state = model.clone();
     view()
+        .test_id("selection-definition-card")
         .flex_1()
+        .min_h_0()
+        .rounded_xl()
+        .border_1()
+        .border_color(move || p.line())
         .p_4()
         .gap_3()
         .bg(move || p.paper())
         .text_color(move || p.ink())
+        .on_mouse_enter(move |_: &nsh_core::MouseEvent| enter.pointer_enter())
+        .on_mouse_leave(move |_: &nsh_core::MouseEvent| leave.pointer_leave())
         .child(
             view()
                 .flex_row()
                 .items_center()
-                .justify_between()
-                .child(text("取词翻译").text_size(px(20.0)))
-                .child(action("关闭取词浮窗", p, move || close.close())),
+                .gap_2()
+                .window_drag(true)
+                .child(
+                    text("词间")
+                        .text_size(px(16.0))
+                        .text_color(move || p.green()),
+                )
+                .child(
+                    text("英汉互译")
+                        .text_size(px(12.0))
+                        .text_color(move || p.muted()),
+                )
+                .child(view().flex_1())
+                .child(dynamic(move || {
+                    let pinned = pinned.clone();
+                    let label = if surface.get() == Surface::Pinned {
+                        "取消固定释义浮窗"
+                    } else {
+                        "固定释义浮窗"
+                    };
+                    lookup_icon(label, PIN_ICON, p, move || pinned.toggle_pin())
+                        .bg(move || {
+                            if surface.get() == Surface::Pinned {
+                                p.sage()
+                            } else {
+                                p.paper()
+                            }
+                        })
+                        .into_element()
+                }))
+                .child(lookup_icon("更多取词选项", MORE_ICON, p, move || {
+                    lookup_more(more.clone())
+                }))
+                .child(lookup_icon(
+                    "关闭取词浮窗",
+                    CLOSE_ICON,
+                    p,
+                    move || close.close(),
+                )),
         )
-        .child(
-            input()
-                .label("取词文字")
-                .test_id("captured-text")
-                .multiline(true)
-                .h(px(64.0))
-                .p_3()
-                .bg(move || p.card())
-                .value(move || query.get())
-                .on_change(move |value: &str| {
-                    changed.invalidate();
-                    query.set(value.chars().take(crate::capture::MAX_CHARS + 1).collect());
-                    changed.result.set(None);
-                })
-                .on_submit(move |_: &str| {
-                    submit.show_lookup(&query.get(), crate::capture::Origin::Manual)
-                }),
-        )
-        .child(action("查询本地词典", p, move || {
-            lookup.show_lookup(&query.get(), crate::capture::Origin::Manual)
-        }))
+        .child(inline_lookup_menu(model.clone(), p))
+        .child(when(
+            move || surface.get() == Surface::Editor,
+            move || {
+                let changed = changed.clone();
+                let lookup = lookup.clone();
+                let submit = submit.clone();
+                view()
+                    .gap_2()
+                    .child(
+                        input()
+                            .label("取词文字")
+                            .auto_correct(false)
+                            .auto_capitalize(AutoCapitalize::None)
+                            .test_id("captured-text")
+                            .multiline(true)
+                            .h(px(64.0))
+                            .p_3()
+                            .rounded_lg()
+                            .bg(move || p.card())
+                            .value(move || query.get())
+                            .on_change(move |value: &str| {
+                                changed.invalidate();
+                                query.set(
+                                    value.chars().take(crate::capture::MAX_CHARS + 1).collect(),
+                                );
+                                changed.result.set(None);
+                            })
+                            .on_submit(move |_: &str| {
+                                submit.show_lookup(&query.get(), crate::capture::Origin::Manual)
+                            }),
+                    )
+                    .child(action("查询本地词典", p, move || {
+                        lookup.show_lookup(&query.get(), crate::capture::Origin::Manual)
+                    }))
+            },
+        ))
+        .child(when(
+            move || surface.get() != Surface::Editor,
+            move || {
+                text(move || query.get())
+                    .text_size(px(26.0))
+                    .selectable(true)
+            },
+        ))
         .child(scroll().flex_1().child(dynamic(move || {
             let Some(result) = state.lookup.result.get() else {
                 return caption("编辑后点击查询，或点击联网翻译。", p);
@@ -462,14 +708,14 @@ fn lookup_card(model: Model) -> AnyElement {
                     body = body.child(text(error));
                 }
             }
+            let multiple = result.entries.len() > 1;
             for entry in result.entries {
                 let choose = state.clone();
                 let id = entry.id.clone();
-                let mut card = view()
-                    .p_3()
-                    .gap_2()
-                    .bg(move || p.card())
-                    .child(text(entry.headword.clone()).text_size(px(22.0)));
+                let mut card = view().p_3().gap_2().bg(move || p.card());
+                if surface.get() == Surface::Editor || multiple || entry.headword != result.text {
+                    card = card.child(text(entry.headword.clone()).text_size(px(22.0)));
+                }
                 for sense in entry.senses.iter().take(3) {
                     card = card.child(text(format!(
                         "{} · {}",
@@ -1243,6 +1489,21 @@ fn review_page(model: Model) -> AnyElement {
 
 fn settings_page(model: Model) -> AnyElement {
     let p = Palette(model.night);
+    if model.capture_settings.get() {
+        let all = model.capture_settings;
+        return scroll()
+            .flex_1()
+            .bg(move || p.card())
+            .child(
+                view()
+                    .p_6()
+                    .gap_5()
+                    .max_w(px(900.0))
+                    .child(action("返回全部设置", p, move || all.set(false)))
+                    .child(capture_settings(model, p)),
+            )
+            .into_element();
+    }
     let export = model.clone();
     let choose = model.clone();
     let restore = model.clone();
@@ -1322,15 +1583,35 @@ fn settings_page(model: Model) -> AnyElement {
             });
         }));
     }
+    content = content.child(capture_settings(model.clone(), p));
+    content = content
+        .child(cloud_settings(model.clone(), p))
+        .child(reader_settings(model.clone(), p))
+        .child(text("Lexora · 词间 0.1.0").text_size(px(13.0)))
+        .child(caption(
+            "基础查词、收藏与复习无需账号。网络服务仅在你主动使用时连接。",
+            p,
+        ));
+    scroll()
+        .flex_1()
+        .bg(move || p.card())
+        .child(content)
+        .into_element()
+}
+
+fn capture_settings(model: Model, p: Palette) -> AnyElement {
+    let content = view().gap_3()
+        .child(text("取词与划词翻译").text_size(px(23.0)))
+        .child(caption("默认英汉互译。划选文字后显示工具条，悬停或点击搜索图标查看本地释义；点击大头针保留当前词，拖动浮窗标题可调整位置。联网翻译需主动点击。", p));
     #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
-    {
+    let content = {
+        let mut content = content;
         let enable = model.clone();
         let disable = model.clone();
         let automatic = model.clone();
         let status = model.clone();
         content = content
-            .child(text("取词与划词翻译").text_size(px(23.0)))
-            .child(caption("在其他应用中双击单词或拖动选中文字，松开鼠标后显示释义。普通单击不会建立选区。快捷键读取选区；macOS 和 Windows 无选区时尝试鼠标取词。系统划词每次启动需重新开启，不读取普通剪贴板、不自动联网。部分应用或受保护内容无法读取。", p))
+            .child(caption("在其他应用中双击单词或拖动选中文字，松开鼠标后显示小工具条，悬停搜索图标展开释义。固定后保留当前词和窗口位置。普通单击不会建立选区。快捷键读取选区；macOS 和 Windows 无选区时尝试鼠标取词。系统划词每次启动需重新开启，不读取普通剪贴板、不自动联网。部分应用或受保护内容无法读取。", p))
             .child(text(move || format!("快捷键：{} · 系统划词：{}", if status.lookup.shortcut.get() { "已启用" } else { "已停用" }, if status.lookup.automatic.get() { "已开启" } else { "已关闭" })))
             .child(action("启用 Ctrl+Alt+D 取词快捷键", p, move || {
                 enable.enable_shortcut()
@@ -1355,20 +1636,11 @@ fn settings_page(model: Model) -> AnyElement {
                 p,
             ));
         }
-    }
-    content = content
-        .child(cloud_settings(model.clone(), p))
-        .child(reader_settings(model.clone(), p))
-        .child(text("Lexora · 词间 0.1.0").text_size(px(13.0)))
-        .child(caption(
-            "基础查词、收藏与复习无需账号。网络服务仅在你主动使用时连接。",
-            p,
-        ));
-    scroll()
-        .flex_1()
-        .bg(move || p.card())
-        .child(content)
-        .into_element()
+        content
+    };
+    #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
+    let content = content.child(reader_settings(model, p));
+    content.into_element()
 }
 
 fn cloud_settings(model: Model, p: Palette) -> AnyElement {
@@ -1408,8 +1680,8 @@ fn reader_settings(model: Model, p: Palette) -> AnyElement {
     let selected = model.clone();
     view().pt_5().gap_3().border_t_1().border_color(move ||p.line())
         .child(text("阅读与语境摘录").text_size(px(23.0)))
-        .child(caption("粘贴文本后划选单词或句子，即可打开取词浮窗；也可手动输入单词摘录语境。原文仅保留在本次会话中。",p))
-        .child(input().label("阅读文本").test_id("reading").multiline(true).min_h(px(150.0)).p_3().bg(move ||p.paper()).value(move ||reading.get()).on_change(move |v:&str|reading.set(v.into())).on_selection_change(move |range: &nsh_core::element::Selection| selection.reading_selection(range.start, range.end)))
+        .child(caption("粘贴文本后划选单词或句子，即可显示划词工具条；也可手动输入单词摘录语境。原文仅保留在本次会话中。",p))
+        .child(input().label("阅读文本").auto_correct(false).auto_capitalize(AutoCapitalize::None).test_id("reading").multiline(true).min_h(px(150.0)).p_3().bg(move ||p.paper()).value(move ||reading.get()).on_change(move |v:&str|reading.set(v.into())).on_selection_change(move |range: &nsh_core::element::Selection| selection.reading_selection(range.start, range.end)))
         .child(action("翻译阅读选区", p, move || selected.show_lookup(&selected.lookup.selected_reading.get(), crate::capture::Origin::Reading)))
         .child(input().label("阅读取词").placeholder("输入文本中的单词").p_3().bg(move ||p.paper()).value(move ||word.get()).on_change(move |v:&str|word.set(v.into())))
         .child(action("查词并摘录句子",p,move ||lookup.lookup_reading()))

@@ -2,7 +2,7 @@
   "name": "Lexora",
   "id": "app.lexora.dictionary",
   "version": "0.1.0",
-  "build": 5,
+  "build": 6,
   "rust": ".",
   "root": "App",
   "icon": "assets/icon.png"
