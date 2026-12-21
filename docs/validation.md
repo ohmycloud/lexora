@@ -1,6 +1,6 @@
 # 验证记录
 
-更新：2026-12-20。环境为 Apple Silicon macOS、Rust 1.100.1、NSH CLI / crates 0.9.0、Laravel Rust 0.4.0。用户已选择暂不发布；下列产物均为开发预览。
+更新：2026-12-21。环境为 Apple Silicon macOS、Rust 1.100.1、NSH CLI / crates 0.9.0、Laravel Rust 0.4.0。用户已选择暂不发布；下列产物均为开发预览。
 
 ## 自动化检查
 
@@ -8,16 +8,26 @@
 | --- | --- |
 | `cargo fmt --all -- --check` | 通过 |
 | `cargo clippy --workspace --all-targets --all-features --locked -- -D warnings` | 通过 |
-| `cargo test --workspace --locked` | 47 项通过；2 项需要 PostgreSQL 的测试本轮未重跑（build 4 已另行运行） |
+| `cargo test --workspace --locked` | 50 项通过；2 项需要 PostgreSQL 的测试本轮未重跑（build 4 已另行运行） |
 | `cargo test -p lexora-server --test cloud -- --include-ignored` | 独立 PostgreSQL 上 3 项通过 |
 | `cargo doc --workspace --no-deps --locked` | 通过 |
-| Web WASM / macOS / iOS Simulator 打包 | macOS 本轮更新至 build 5；Web / iOS 保留 build 4；iOS 仅历史 build 2 完成安装与启动验证 |
+| Web WASM / macOS / iOS Simulator 打包 | macOS 本轮更新至 build 6；Web / iOS 保留 build 4；iOS 仅历史 build 2 完成安装与启动验证 |
 | 完整 SQLite 校验、词形 / 中文 / 简繁检索 | 通过；86,243 词头、125,458 个去重义项 |
 | 常用词覆盖样本 | 100 个样本全部可检索；不代表所有日常词汇完整覆盖 |
 
-回归覆盖源与义项身份、独立来源署名、旧收藏快照、数据库重开和迁移、未来版本保护、失败导入不破坏现用词库、FSRS 评分重放、备份篡改与合并、损坏恢复、并发保存、同步幂等与删除墓碑、跨设备创建时间和评分收敛。11 项 NSH Headless 交互测试覆盖真实界面的搜索、中文笔记、按义项收藏、重新打开、窄屏导航、复习计划、仅英文释义的标题/生词本、失败保存后的草稿保留与重试，以及取词浮窗与翻译响应隔离。
+回归覆盖源与义项身份、独立来源署名、旧收藏快照、数据库重开和迁移、未来版本保护、失败导入不破坏现用词库、FSRS 评分重放、备份篡改与合并、损坏恢复、并发保存、同步幂等与删除墓碑、跨设备创建时间和评分收敛。12 项 NSH Headless 交互测试覆盖真实界面的搜索、中文笔记、按义项收藏、重新打开、窄屏导航、复习计划、仅英文释义的标题/生词本、失败保存后的草稿保留与重试，以及取词浮窗与翻译响应隔离。
 
 服务端测试包含实际 HTTP 路由与中间件、认证与账号隔离、空字符串及私人笔记空白保留、事件重试冲突、账号删除级联、分页边界、并发首次迁移，以及本地模拟 AI Provider 与重定向拒绝。Laravel Rust 从 0.1.6 升级到 0.4.0 后已重跑这些检查。
+
+## Build 6 划词工具条与固定释义
+
+- 划选文字后先显示独立的小工具条：左侧搜索图标、右侧更多菜单。悬停搜索展开本地释义，触屏可点击；未固定时移开鼠标 350 毫秒后收起卡片，允许从工具条跨过间隙进入卡片。默认根据中英文自动决定翻译方向。
+- 大头针保留当前词和浮窗位置；新选区与自动取消事件不会覆盖固定内容。标题可拖动，取消固定后恢复临时预览。更多菜单可切换系统划词，并直接打开取词设置；设置页不显示搜索框。
+- 浮窗使用现有纸色、森林绿和深色主题，图标使用 SVG。手动与剪贴板入口保留输入查询；手动输入和阅读文本不启用自动纠正或自动大写。未触发联网翻译时不发送选中文字。
+- 新增交互回归先在旧实现上失败，再验证工具条先出现、悬停展开、跨窗移入不收起、移出收起、固定后保留原词、零网络请求、主题响应和直接设置入口。新增语言方向与屏幕边缘位置回归。工作区 50 项测试通过（含 12 项 Headless），严格 Clippy、文档与 WASM 编译通过；2 项 PostgreSQL 测试本轮未重跑。
+- macOS 原生检查已观察到独立 Panel 释义窗口、本地查询结果、固定按钮状态及更多设置跳转。非激活工具条的悬停由 Headless 验证；原生 Books 选区到工具条的实际端到端显示仍需单独确认，不能用自动化测试或授权成功替代。
+- 最终 macOS build 6 已安装到 `/Applications/Lexora.app`，与打包二进制 SHA-256 一致。已重新添加原有系统授权并成功开启系统划词，快捷键保持停用。86,243 词库与 5 个收藏保留，归档 CRC、内嵌元数据、SHA-256、解压后的严格签名及 Swift 运行时路径通过。见 [本机 build 6 交付记录](reports/local-delivery-build6.json)。
+- 源码 `31a2b93` 的跨平台 [Rust checks](https://github.com/ohmycloud/lexora/actions/runs/50809165793) 四项任务全部通过：Intel macOS、Windows、Linux、WASM。本轮只更新 macOS 开发预览；Web / iOS 安装包仍为 build 4。正式发布继续暂缓。
 
 ## Build 5 Books / WebKit 选区读取
 

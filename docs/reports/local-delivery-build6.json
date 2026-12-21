@@ -1,0 +1,80 @@
+{
+  "version": "0.1.0",
+  "build": 6,
+  "source_commit": "31a2b93a6fe621a833563500f86f615be29f501e",
+  "artifacts": [
+    {
+      "file": "lexora-0.1.0-macos-arm64-preview.zip",
+      "bytes": 12427238,
+      "sha256": "644562b9e21ff4e575d963325630c88a2e4e3d19b4df1b116c888c135e791976",
+      "version": "0.1.0",
+      "build": 6,
+      "source_commit": "31a2b93a6fe621a833563500f86f615be29f501e",
+      "platform": "macos-arm64"
+    }
+  ],
+  "unchanged_platforms": {
+    "web": 4,
+    "ios-simulator-arm64": 4,
+    "dictionary": "20261201-multi"
+  },
+  "validation": {
+    "workspace_tests_passed": 50,
+    "workspace_tests_ignored": 2,
+    "headless_ui_tests": 12,
+    "postgres_tests_rerun": false,
+    "new_regressions": [
+      "selection toolbar, hover traversal and collapse, pin preserving text, theme response, direct settings, no implicit network",
+      "popup edge placement on displays with negative origin",
+      "automatic English and Chinese target direction"
+    ],
+    "clippy": "passed with -D warnings",
+    "documentation": "passed",
+    "wasm": "passed using rustup stable; initial Homebrew compiler lacked the target",
+    "archives": "CRC, embedded metadata and SHA-256 verified",
+    "macos_signature": "codesign --verify --deep --strict passed for installed app and archive extraction",
+    "macos_architecture": "arm64",
+    "macos_swift_rpath": "/usr/lib/swift",
+    "native_startup": "passed; 86243-word dictionary and five saved words retained",
+    "native_popup": "final build: independent Panel, local query, unchanged lowercase input, pin state and compact resize, more-settings destination verified",
+    "automatic_capture": "native capture event received; no selected content recorded in this report",
+    "native_toolbar_hover": "Headless passed; native non-activating toolbar hover not visually confirmed by automation",
+    "books_selection": "common selected and confirmed with native lookup menu; no note or bookmark changes; toolbar and definition end-to-end not confirmed",
+    "authorization": "refreshed existing access: quit app, remove stale Lexora entry, add final /Applications/Lexora.app in Device Control and Data Access; automatic capture enabled successfully",
+    "ci": {
+      "url": "https://github.com/ohmycloud/lexora/actions/runs/50809165793",
+      "source_commit": "31a2b93a6fe621a833563500f86f615be29f501e",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "name": "wasm",
+          "conclusion": "success"
+        },
+        {
+          "name": "native (macos-15-intel)",
+          "conclusion": "success"
+        },
+        {
+          "name": "native (ubuntu-24.04)",
+          "conclusion": "success"
+        },
+        {
+          "name": "native (windows-latest)",
+          "conclusion": "success"
+        }
+      ]
+    },
+    "installed_app": {
+      "path": "/Applications/Lexora.app",
+      "build": 6,
+      "binary_sha256": "bc831d37d4fcbca61cc3de6a83332755a740338a03525680e3f45b70f82a8212",
+      "matches_packaged_binary": true
+    },
+    "current_session": {
+      "automatic_capture": "enabled",
+      "global_shortcut": "disabled",
+      "page": "dictionary"
+    }
+  },
+  "publication": "deferred by owner; no release or store submission"
+}
